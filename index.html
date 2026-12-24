@@ -226,10 +226,12 @@ body:has(#v-contar:not([hidden])) #toast{bottom:calc(162px + env(safe-area-inset
 @media(max-width:759px){.sg{display:grid;gap:12px}}
 @media(max-width:350px){.nums b{font-size:16px}.lvs{gap:3px!important}.lvs .opt{font-size:10.5px!important}.st span{width:60px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#instbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;width:calc(100% - 32px);max-width:1008px;margin:4px auto 8px;padding:12px 16px;border:2px solid var(--fill);border-radius:16px;text-align:center}#instbar p{width:100%;margin:0}#instgo{min-width:180px}#instx{background:none;border:0;color:inherit;opacity:.7;font:inherit;padding:8px}#instbar[hidden],#instbar [hidden],.contra #instbar{display:none}
 </style>
 </head>
 <body>
 <header><img class="mark" src="icons/circulo-t-192.png" alt="" width="36" height="36"><div><h1>Compasso</h1><span class="soft small" id="weeks"></span></div><button class="gear" data-v="plano" aria-label="Ajustes: contatos, gestação e avisos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5"/></svg>Ajustes</button><button id="mode"></button></header>
+<div id="instbar" hidden><p id="insttx">Instale o Compasso no celular. Funciona sem internet.</p><button class="btn main" id="instgo">Instalar</button><button id="instx" type="button">Agora não</button></div>
 <main>
 <div id="demo" hidden><span>Exemplo com dados fictícios</span><button id="demo-off">Sair do exemplo</button><div id="kinds" role="group" aria-label="Situação do exemplo"><button data-kind="g">Verde</button><button data-kind="y">Amarelo</button><button data-kind="r">Vermelho</button><button data-kind="h">Hospital</button></div></div>
 
@@ -331,7 +333,7 @@ body:has(#v-contar:not([hidden])) #toast{bottom:calc(162px + env(safe-area-inset
   <details class="ac"><summary><i class="tn" style="--h:270"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></i><span><b>Levar meus dados</b><small>Cópia para outro aparelho</small></span></summary><div class="acb"><p class="soft">Copie aqui e cole no outro aparelho. O texto tem tudo o que você registrou, então não mande para outras pessoas.</p><button type="button" class="btn main" id="bk-copy">Copiar meus dados</button><label class="f">Colar dados de outro aparelho<textarea id="bk-in" rows="3" autocomplete="off"></textarea></label><p id="bk-err" class="err" role="alert" hidden></p><button type="button" class="btn" id="bk-go">Trocar pelos dados colados</button></div></details>
   </form>
   <p class="small soft">Tudo fica salvo só neste aparelho. Este app mede o tempo e mostra o plano combinado. Ele não avalia a mãe nem o bebê e não substitui atendimento.</p>
-  <p class="small soft">Versão 27</p>
+  <p class="small soft">Versão 28</p>
 </section>
 </main>
 
@@ -918,7 +920,15 @@ plan();show('contar');setInterval(tick,250);setInterval(()=>{status();nums()},10
 </script>
 <script>
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-{let ev;const b=document.getElementById('inst');addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});b.onclick=async()=>{b.hidden=true;ev?.prompt()};addEventListener('appinstalled',()=>b.hidden=true)}
+{let ev;const g=i=>document.getElementById(i),b=g('inst'),bar=g('instbar'),go=g('instgo');
+const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+let no=false;try{no=!!sessionStorage.getItem('compasso-inst')}catch{}
+const off=()=>{b.hidden=bar.hidden=true};
+const ask=async()=>{off();ev?.prompt();ev=null};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false;if(!no)bar.hidden=false});
+if(ios&&!app&&!no){g('insttx').textContent='No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início.';go.hidden=true;bar.hidden=false}
+b.onclick=go.onclick=ask;g('instx').onclick=()=>{bar.hidden=true;try{sessionStorage.setItem('compasso-inst','1')}catch{}};
+addEventListener('appinstalled',off)}
 navigator.storage?.persist?.();
 </script>
 </body>

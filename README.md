@@ -12,4 +12,4 @@ O Compasso não substitui atendimento médico. Os avisos e sinais de alerta aind
 
 ## Atualizar o app
 
-A cada nova versão, troque o nome em `V`, no começo do arquivo `sw.js` (por exemplo, de `compasso-27` para `compasso-28`), para os celulares receberem os arquivos novos.
+A cada nova versão, troque o nome em `V`, no começo do arquivo `sw.js` (por exemplo, de `compasso-28` para `compasso-29`), para os celulares receberem os arquivos novos.
