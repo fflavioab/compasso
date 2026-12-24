@@ -96,7 +96,7 @@ body,#live,nav,#dock{transition:background-color .6s}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.duo>:only-child{grid-column:1/-1}
 .bartap{width:100%;border:0;background:none;padding:0;display:grid;grid-template-columns:1fr 16px;align-items:center;gap:10px}.chev{width:8px;height:8px;border:solid var(--soft);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);justify-self:center;margin-bottom:6px}.chev.up{transform:rotate(-135deg);margin:6px auto 0}.mini{border:0;background:none;min-height:44px;padding:0;display:grid;place-items:center}
 .face>div{position:relative}
-.face::before{content:"";position:absolute;inset:-16%;border-radius:50%;background:radial-gradient(closest-side,#d2768600 52%,#d2768699 76%,#d2768600 100%);opacity:0;pointer-events:none}
+.face::before{content:"";position:absolute;inset:-16%;border-radius:50%;background:radial-gradient(circle closest-side,#d2768600 52%,#d2768699 76%,#d2768600 100%);opacity:0;pointer-events:none}
 #live.on .face::before{opacity:.8;animation:onda 4s ease-in-out infinite}
 @keyframes onda{0%,100%{transform:scale(.9);opacity:.35}50%{transform:scale(1.04);opacity:1}}
 @media(prefers-reduced-motion:reduce){#live.on .face::before{animation:none}}
@@ -226,12 +226,12 @@ body:has(#v-contar:not([hidden])) #toast{bottom:calc(162px + env(safe-area-inset
 @media(max-width:759px){.sg{display:grid;gap:12px}}
 @media(max-width:350px){.nums b{font-size:16px}.lvs{gap:3px!important}.lvs .opt{font-size:10.5px!important}.st span{width:60px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-#instbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;width:calc(100% - 32px);max-width:1008px;margin:4px auto 8px;padding:12px 16px;border:2px solid var(--fill);border-radius:16px;text-align:center}#instbar p{width:100%;margin:0}#instgo{min-width:180px}#instx{background:none;border:0;color:inherit;opacity:.7;font:inherit;padding:8px}#instbar[hidden],#instbar [hidden],.contra #instbar{display:none}
+#boas{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;gap:6px;overflow:auto;padding:calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 14px);background:#fdfcf8;color:#2f4358;text-align:center}#boas h2{font-size:40px;line-height:1.1;margin:0;color:inherit}#boas p{margin:0;max-width:340px}#boas img{flex:1 1 0;min-height:180px;width:100%;max-width:460px;object-fit:contain;-webkit-mask:radial-gradient(circle closest-side,#000 88%,transparent);mask:radial-gradient(circle closest-side,#000 88%,transparent)}#boasgo{width:100%;max-width:320px;min-height:54px;flex:none;border:0;border-radius:99px;background:#2f6391;color:#fff;font:700 19px/1 Figtree,sans-serif}#boas #boasdica{font-weight:600}#boasx{flex:none;background:none;border:0;color:inherit;opacity:.7;font:inherit;font-size:14px;text-decoration:underline;padding:10px}#boas[hidden],#boas [hidden]{display:none}html.boas,html.boas body{overflow:hidden}
 </style>
 </head>
 <body>
 <header><img class="mark" src="icons/circulo-t-192.png" alt="" width="36" height="36"><div><h1>Compasso</h1><span class="soft small" id="weeks"></span></div><button class="gear" data-v="plano" aria-label="Ajustes: contatos, gestação e avisos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5"/></svg>Ajustes</button><button id="mode"></button></header>
-<div id="instbar" hidden><p id="insttx">Instale o Compasso no celular. Funciona sem internet.</p><button class="btn main" id="instgo">Instalar</button><button id="instx" type="button">Agora não</button></div>
+<div id="boas" hidden role="dialog" aria-modal="true" aria-labelledby="boast"><h2 id="boast">Compasso</h2><p>Conte suas contrações com calma</p><img id="boasimg" alt="Bebê dormindo, em aquarela"><p id="boasdica" hidden></p><button id="boasgo" type="button">Instalar</button><p class="small" id="boasnota">Grátis e funciona sem internet</p><button id="boasx" type="button">Usar sem instalar</button></div>
 <main>
 <div id="demo" hidden><span>Exemplo com dados fictícios</span><button id="demo-off">Sair do exemplo</button><div id="kinds" role="group" aria-label="Situação do exemplo"><button data-kind="g">Verde</button><button data-kind="y">Amarelo</button><button data-kind="r">Vermelho</button><button data-kind="h">Hospital</button></div></div>
 
@@ -333,7 +333,7 @@ body:has(#v-contar:not([hidden])) #toast{bottom:calc(162px + env(safe-area-inset
   <details class="ac"><summary><i class="tn" style="--h:270"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></i><span><b>Levar meus dados</b><small>Cópia para outro aparelho</small></span></summary><div class="acb"><p class="soft">Copie aqui e cole no outro aparelho. O texto tem tudo o que você registrou, então não mande para outras pessoas.</p><button type="button" class="btn main" id="bk-copy">Copiar meus dados</button><label class="f">Colar dados de outro aparelho<textarea id="bk-in" rows="3" autocomplete="off"></textarea></label><p id="bk-err" class="err" role="alert" hidden></p><button type="button" class="btn" id="bk-go">Trocar pelos dados colados</button></div></details>
   </form>
   <p class="small soft">Tudo fica salvo só neste aparelho. Este app mede o tempo e mostra o plano combinado. Ele não avalia a mãe nem o bebê e não substitui atendimento.</p>
-  <p class="small soft">Versão 28</p>
+  <p class="small soft">Versão 29</p>
 </section>
 </main>
 
@@ -920,15 +920,18 @@ plan();show('contar');setInterval(tick,250);setInterval(()=>{status();nums()},10
 </script>
 <script>
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-{let ev;const g=i=>document.getElementById(i),b=g('inst'),bar=g('instbar'),go=g('instgo');
+{let ev;const g=i=>document.getElementById(i),b=g('inst'),w=g('boas'),go=g('boasgo');
 const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-let no=false;try{no=!!sessionStorage.getItem('compasso-inst')}catch{}
-const off=()=>{b.hidden=bar.hidden=true};
-const ask=async()=>{off();ev?.prompt();ev=null};
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false;if(!no)bar.hidden=false});
-if(ios&&!app&&!no){g('insttx').textContent='No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início.';go.hidden=true;bar.hidden=false}
-b.onclick=go.onclick=ask;g('instx').onclick=()=>{bar.hidden=true;try{sessionStorage.setItem('compasso-inst','1')}catch{}};
-addEventListener('appinstalled',off)}
+let ja=false;try{const d=JSON.parse(localStorage.getItem('compasso-v1')||'{}');ja=!!(localStorage.getItem('compasso-usar')||d.list?.length||d.info?.log?.length)}catch{}
+const close=()=>{w.hidden=true;document.documentElement.classList.remove('boas')};
+const dica=t=>{g('boasdica').textContent=t;g('boasdica').hidden=false};
+if(!app&&!ja){g('boasimg').src='icons/boas-vindas.jpg';w.hidden=false;document.documentElement.classList.add('boas')}
+const ask=async()=>{if(ev){const e=ev;ev=null;e.prompt();return}
+  dica(ios?'No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início.':'Abra este link no Chrome, toque nos três pontinhos e em Instalar app.')};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false;g('boasdica').hidden=true});
+b.onclick=go.onclick=ask;
+g('boasx').onclick=()=>{close();try{localStorage.setItem('compasso-usar','1')}catch{}};
+addEventListener('appinstalled',()=>{b.hidden=true;go.hidden=true;g('boasx').hidden=true;g('boasnota').hidden=true;dica('Pronto! Abra o Compasso pelo ícone na tela inicial do celular.')})}
 navigator.storage?.persist?.();
 </script>
 </body>
