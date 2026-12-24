@@ -6,7 +6,7 @@
 <title>Compasso</title>
 <meta name="description" content="Contador de contrações com diário do parto, sinais de alerta e plano de parto. Funciona sem internet e guarda tudo só no aparelho.">
 <meta name="theme-color" content="#f5f8fb">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/circulo-192.png"><link rel="apple-touch-icon" href="icons/circulo-apple-180.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/circulo-t-192.png"><link rel="apple-touch-icon" href="icons/circulo-apple-180.png">
 <link rel="preload" href="fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{const m=localStorage.getItem("compasso-tema");if(m)document.documentElement.dataset.mode=m}catch{}</script>
 <style>
@@ -31,7 +31,7 @@ button{cursor:pointer;touch-action:manipulation}
 .soft{color:var(--soft)}.small{font-size:12px}.nb{white-space:nowrap}a{color:var(--pri)}.err{color:var(--bad);font-weight:600}
 svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 header{display:flex;align-items:center;gap:10px;max-width:1040px;margin:auto;padding:8px 16px}
-header .mark{width:36px;height:36px;border-radius:50%}header>div{flex:1}
+header .mark{width:36px;height:36px}header>div{flex:1}
 #weeks{display:block;line-height:1.3}#weeks:empty{display:none}
 #mode{width:44px;height:44px;margin-right:-10px;border:0;background:none;display:grid;place-items:center;padding:0;color:var(--soft)}
 main{max-width:1040px;margin:auto;padding:4px 16px 96px}
@@ -229,7 +229,7 @@ body:has(#v-contar:not([hidden])) #toast{bottom:calc(162px + env(safe-area-inset
 </style>
 </head>
 <body>
-<header><img class="mark" src="icons/circulo-192.png" alt="" width="36" height="36"><div><h1>Compasso</h1><span class="soft small" id="weeks"></span></div><button class="gear" data-v="plano" aria-label="Ajustes: contatos, gestação e avisos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5"/></svg>Ajustes</button><button id="mode"></button></header>
+<header><img class="mark" src="icons/circulo-t-192.png" alt="" width="36" height="36"><div><h1>Compasso</h1><span class="soft small" id="weeks"></span></div><button class="gear" data-v="plano" aria-label="Ajustes: contatos, gestação e avisos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5"/></svg>Ajustes</button><button id="mode"></button></header>
 <main>
 <div id="demo" hidden><span>Exemplo com dados fictícios</span><button id="demo-off">Sair do exemplo</button><div id="kinds" role="group" aria-label="Situação do exemplo"><button data-kind="g">Verde</button><button data-kind="y">Amarelo</button><button data-kind="r">Vermelho</button><button data-kind="h">Hospital</button></div></div>
 
@@ -331,7 +331,7 @@ body:has(#v-contar:not([hidden])) #toast{bottom:calc(162px + env(safe-area-inset
   <details class="ac"><summary><i class="tn" style="--h:270"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></i><span><b>Levar meus dados</b><small>Cópia para outro aparelho</small></span></summary><div class="acb"><p class="soft">Copie aqui e cole no outro aparelho. O texto tem tudo o que você registrou, então não mande para outras pessoas.</p><button type="button" class="btn main" id="bk-copy">Copiar meus dados</button><label class="f">Colar dados de outro aparelho<textarea id="bk-in" rows="3" autocomplete="off"></textarea></label><p id="bk-err" class="err" role="alert" hidden></p><button type="button" class="btn" id="bk-go">Trocar pelos dados colados</button></div></details>
   </form>
   <p class="small soft">Tudo fica salvo só neste aparelho. Este app mede o tempo e mostra o plano combinado. Ele não avalia a mãe nem o bebê e não substitui atendimento.</p>
-  <p class="small soft">Versão 26</p>
+  <p class="small soft">Versão 27</p>
 </section>
 </main>
 
