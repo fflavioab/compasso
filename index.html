@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compasso</title>
+<meta name="description" content="Contador de contrações com diário do parto, sinais de alerta e plano de parto. Funciona sem internet e guarda tudo só no aparelho.">
+<meta name="theme-color" content="#f5f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f1317" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-180.png">
+<link rel="preload" href="fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script>try{const m=localStorage.getItem("compasso-tema");if(m)document.documentElement.dataset.mode=m}catch{}</script>
+<style>
+@font-face{font-family:Figtree;src:url(fonts/figtree-latin-ext.woff2) format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:Figtree;src:url(fonts/figtree-latin.woff2) format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}
+:root{color-scheme:light dark;--card:light-dark(#fff,var(--dcard));--onfill:light-dark(#fff,#1c1214);--onpri:light-dark(#fff,#1c1214);
+--warn:light-dark(#ffe4a8,#efc56b);--warnink:#2b1e00;--bad:light-dark(#b3170d,#ff7a68);--onbad:light-dark(#fff,#2b0500);--sh:0 1px 2px light-dark(#40202414,#0000),0 6px 20px light-dark(#4020240d,#0000)}
+/* azul; o rosa aparece só durante a contração. fill = áreas grandes, pri = textos e botões pequenos */
+:root{--dcard:#191e24;--bg:light-dark(#f5f8fb,#0f1317);--line:light-dark(#dfe7ee,#2c353e);--field:light-dark(#8193a4,#6f8090);--ink:light-dark(#232b33,#edf2f7);--soft:light-dark(#566574,#a9b7c4);--fill:light-dark(#5d8cb8,#9cc3e6);--pri:light-dark(#2f6391,#a9cdec);--wash:light-dark(#e7f0f8,#213040);--tick:light-dark(#c8d7e4,#3a4855)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root:root[data-mode=light]{color-scheme:light}:root:root[data-mode=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* escala única: 22 título da tela, 20 números, 15 título de cartão, 14 corpo, 12 apoio */
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,h4,p,ul,ol{margin:0}
+h1{font-size:15px;font-weight:700;line-height:1.2}h2{font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-.01em}h3{font-size:15px;line-height:1.3;font-weight:700}h4{font-size:14px;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+[hidden]{display:none!important}
+.soft{color:var(--soft)}.small{font-size:12px}.nb{white-space:nowrap}a{color:var(--pri)}.err{color:var(--bad);font-weight:600}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header{display:flex;align-items:center;gap:10px;max-width:1040px;margin:auto;padding:8px 16px}
+header .mark{width:28px;height:28px;color:var(--fill)}header>div{flex:1}
+#weeks{display:block;line-height:1.3}#weeks:empty{display:none}
+#mode{width:44px;height:44px;margin-right:-10px;border:0;background:none;display:grid;place-items:center;padding:0;color:var(--soft)}
+main{max-width:1040px;margin:auto;padding:4px 16px 96px}
+nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav div{display:grid;grid-template-columns:repeat(5,1fr);max-width:560px;margin:auto}
+nav button{border:0;background:none;min-height:56px;font-size:12px;font-weight:500;color:var(--soft);display:grid;justify-items:center;align-content:center;gap:3px;padding:0}
+nav button[aria-current=page]{color:var(--pri);font-weight:700}
+.card,.panel,#status,form fieldset{background:var(--card);border:1px solid light-dark(transparent,var(--line));border-radius:16px;box-shadow:var(--sh)}
+.panel{padding:16px;display:grid;gap:12px}
+.btn{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--field);background:var(--card);font-weight:600;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;line-height:1.25}
+.btn.main{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+.btn.tint{background:var(--wash);border-color:transparent;color:var(--pri)}
+.btn.link{background:none;border-color:transparent;color:var(--soft);padding-inline:8px;text-decoration:underline;text-underline-offset:3px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>.btn{flex:1 1 120px;padding-inline:8px}
+/* situação */
+#status{padding:16px;display:grid;gap:12px}
+#status .hd{display:flex;gap:10px;align-items:center}
+#status .ic{width:28px;height:28px;flex:none;border-radius:50%;background:var(--wash);color:var(--pri);display:grid;place-items:center}#status .ic svg{width:16px;height:16px;stroke-width:2.2}
+#status .bd{display:grid;gap:6px}#status .bd:empty{display:none}#status .row{margin-top:4px}
+#status[data-z=g]{--a:light-dark(#eaf7f0,#15271e);--t:light-dark(#17643f,#86dbae)}
+#status[data-z=y]{--a:light-dark(#fff6da,#2d2511);--t:light-dark(#765000,#f2c766)}
+#status[data-z=r]{--a:light-dark(#fdecea,#351a17);--t:var(--bad)}
+#status:is([data-z=g],[data-z=y],[data-z=r]){background:var(--a);border-color:transparent}
+#status:is([data-z=g],[data-z=y],[data-z=r]) h3{color:var(--t)}
+#status:is([data-z=g],[data-z=y],[data-z=r]) .ic{background:var(--t);color:var(--a)}
+#status:is([data-z=g],[data-z=y],[data-z=r]) .soft{color:var(--ink)}
+#status[data-z=r]{border:1.5px solid var(--bad)}#status[data-z=r] .btn.main{background:var(--bad);border-color:var(--bad);color:var(--onbad)}#status:is([data-z=r],[data-z=x]) h3{font-size:18px}
+#status[data-z=x]{background:var(--bad);color:var(--onbad);border-color:transparent}#status[data-z=x] .ic{background:var(--onbad);color:var(--bad)}
+#status[data-z=x] .btn{background:none;color:inherit;border-color:currentColor}#status[data-z=x] .btn.main{background:var(--onbad);color:var(--bad);border-color:var(--onbad)}
+.bar{padding-top:4px}.bar div{position:relative;height:4px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.bar i{border-radius:9px;background:light-dark(#b5d3c6,#54776a)}.bar i:nth-child(2){background:light-dark(#e8d8ae,#8a7848)}.bar i:nth-child(3){background:light-dark(#dfb4ae,#8c5a57)}
+.bar.off i{opacity:.6}
+.bar u{position:absolute;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:light-dark(#fff,#14100f);border:3px solid var(--pri);box-shadow:0 1px 3px #0002}
+.bar p{color:var(--soft);display:grid;grid-template-columns:repeat(3,1fr);font-size:11px;margin-top:8px;text-align:center}.bar .at{font-weight:600;color:var(--ink)}
+.wait{display:grid;gap:6px;font-size:12px}.wait p{display:flex;justify-content:space-between;gap:10px}.wait b{white-space:nowrap}
+.wait div{height:3px;border-radius:4px;background:light-dark(#00000017,#ffffff24);overflow:hidden}.wait i{display:block;height:100%;border-radius:4px;background:var(--t,var(--pri))}
+#demo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;font-size:12px;color:var(--soft)}#demo>span{flex:1}
+#demo button{min-height:44px;border:1px solid var(--field);border-radius:12px;background:none;color:var(--ink);padding:0 14px;font-weight:600}
+#kinds{display:flex;gap:8px;flex-basis:100%}#demo #kinds button{flex:1;padding:0 8px}#demo #kinds [aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+/* contador */
+.count,.side{display:grid;gap:12px}
+#live{background:var(--card);border:1px solid light-dark(transparent,var(--line));border-radius:16px;box-shadow:var(--sh);padding:18px 12px 14px;display:grid;gap:16px}
+.face{position:relative;width:min(192px,58vw);margin:auto;aspect-ratio:1;display:grid;place-items:center;text-align:center}
+#ticks{position:absolute;inset:0;width:100%;height:100%;stroke:var(--tick);stroke-width:2.6;stroke-linecap:round}#ticks .q{stroke:var(--soft)}#ticks .lit{stroke:var(--fill);stroke-width:4.4}
+.face b{display:block;font-size:46px;line-height:1.05;font-weight:600;letter-spacing:-.03em}.face b.lg{font-size:28px}.face span{font-size:14px;color:var(--soft)}
+#live.on .face b,#live.on .face span{color:var(--pri)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;border-top:1px solid var(--line);padding-top:12px}.nums div+div{border-left:1px solid var(--line)}
+.nums span{font-size:12px;color:var(--soft);display:block}.nums b{display:block;font-size:18px;line-height:1.35;font-weight:700;color:var(--pri)}
+#dock{position:fixed;inset:auto 0 calc(57px + env(safe-area-inset-bottom,0px));z-index:4;padding:8px 16px 10px;background:var(--bg)}
+#dock div{display:flex;gap:10px;max-width:560px;margin:auto}
+#go{flex:1;min-height:80px;border-radius:16px;border:2px solid var(--fill);background:var(--fill);color:var(--onfill);display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .12s}
+#go:active{transform:scale(.98)}#go b{font-size:24px}#go svg{width:26px;height:26px}#go svg{fill:currentColor}
+#go.on{background:var(--card);color:var(--pri)}
+#sum-open{width:72px;border-radius:16px;border:1px solid var(--field);background:var(--card);font-size:12px;font-weight:600;display:grid;place-items:center;align-content:center;gap:3px;padding:0}
+#v-contar{padding-bottom:104px}
+#rs{display:grid;gap:12px}.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0}.kv dt{color:var(--soft)}.kv dd{margin:0;text-align:right;font-weight:600}.plain{list-style:none;padding:0;display:grid;gap:8px}.plain small{display:block;color:var(--soft);font-size:12px}
+.quick{display:grid;justify-items:center}.quick .sig{color:var(--bad);font-weight:700}#intro ol{padding-left:18px;display:grid;gap:6px}
+:root.contra{--dcard:#211a1b;--bg:light-dark(#fbf6f2,#151011);--line:light-dark(#eee2df,#3a2e30);--field:light-dark(#9d898b,#857376);--ink:light-dark(#2e2829,#f6eeee);--soft:light-dark(#6d5e60,#bcabad);--fill:light-dark(#c47b84,#e3a5ac);--pri:light-dark(#9c4a54,#ebb0b7);--wash:light-dark(#f8eaea,#3a2629);--tick:light-dark(#e3ced0,#4d3d40)}
+body,#live,nav,#dock{transition:background-color .6s}
+.mline{font-weight:600;text-align:left;min-height:28px;display:flex;align-items:center}#status:has(.mline){padding:8px 16px}
+.ctt,.wide{flex:1 1 100%;width:100%}.ctt{display:grid;gap:2px}.ctt .btn{min-height:52px;font-size:16px}.ctt .ck{justify-content:center;font-size:13px;min-height:40px}.ctt .ck input{width:18px;height:18px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.duo>:only-child{grid-column:1/-1}
+.bartap{width:100%;border:0;background:none;padding:0;display:grid;grid-template-columns:1fr 16px;align-items:center;gap:10px}.chev{width:8px;height:8px;border:solid var(--soft);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);justify-self:center;margin-bottom:6px}.chev.up{transform:rotate(-135deg);margin:6px auto 0}.mini{border:0;background:none;min-height:44px;padding:0;display:grid;place-items:center}
+.face>div{position:relative}
+.face::before{content:"";position:absolute;inset:-16%;border-radius:50%;background:radial-gradient(closest-side,#d2768600 52%,#d2768699 76%,#d2768600 100%);opacity:0;pointer-events:none}
+#live.on .face::before{opacity:.8;animation:onda 4s ease-in-out infinite}
+@keyframes onda{0%,100%{transform:scale(.9);opacity:.35}50%{transform:scale(1.04);opacity:1}}
+@media(prefers-reduced-motion:reduce){#live.on .face::before{animation:none}}
+#status[data-thin="1"][data-z]{padding:10px 14px 8px;gap:6px;background:var(--card);border-color:transparent}#status[data-thin="1"] .bar{padding-top:2px}
+#vt{margin-top:-16px}#vt:empty{display:none}
+.fio{list-style:none;padding:0}.fio li{position:relative;padding-top:12px}.fio .entre{position:relative;display:block;width:max-content;margin:14px auto 2px;padding:3px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--soft)}.fio li::before{content:"";position:absolute;left:50%;top:0;height:100%;width:2px;margin-left:-1px;background:var(--tick)}.fio li:last-child::before{height:calc(100% - 30px)}
+.fio button{position:relative;width:100%;border:0;background:none;padding:0;display:grid;grid-template-columns:1fr 60px 1fr;gap:14px;align-items:center}
+.fio b{width:60px;height:60px;border-radius:50%;border:2px solid var(--fill);background:var(--wash);color:var(--pri);display:grid;place-items:center;font-size:15px;font-weight:700}
+.fio .hr{display:grid;justify-items:end;gap:2px;font-size:12px;color:var(--soft)}.fio em{font-style:normal;font-weight:600;color:var(--pri);text-decoration:underline;text-underline-offset:3px}.fio .iv{text-align:left;font-size:12px;color:var(--soft)}
+.tlb{display:flex;justify-content:center;flex-wrap:wrap;margin-top:-6px}
+#alert h3{color:var(--bad)}#alert ul{padding:0 0 0 16px;display:grid;grid-template-columns:1fr 1fr;gap:5px 18px;font-size:13px;line-height:1.35}#alert li::marker{color:var(--bad)}#alert li:is(.l,.w){grid-column:1/-1}#alert li.w{font-weight:600}
+#alert-call{flex:1 1 120px}#alert a.main{background:var(--bad);border-color:var(--bad);color:var(--onbad)}#alert-call:has(button){display:none}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--pri)}summary::after{content:"";width:7px;height:7px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 0 0 10px}details[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+/* o que já aconteceu */
+.fs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;list-style:none;padding:0;font-size:11px;text-align:center;color:var(--soft)}.fs li::before{content:"";display:block;height:5px;border-radius:5px;background:var(--tick);margin-bottom:6px}.fs .ok::before{background:var(--fill);opacity:.45}.fs .at{color:var(--pri);font-weight:700}.fs .at::before{background:var(--fill)}
+.fsl{list-style:none;padding:0 0 6px;display:grid;gap:10px}.fsl b{font-weight:600}.fsl li>span{display:block;color:var(--soft);font-size:12px}
+#h-list h4{color:var(--soft);font-size:13px;padding-top:4px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}#h-topic{gap:10px}#h-sub{display:grid;gap:14px}#h-sub:empty{display:none}.okl{background:var(--wash);color:var(--pri);border-radius:12px;padding:10px 12px;font-weight:600}
+.st0{list-style:none;padding:0}.st0 .d{font-size:12px;font-weight:600;color:var(--soft);padding:4px 0}
+.st0 button{width:100%;min-height:44px;background:none;border:0;padding:7px 0;display:grid;grid-template-columns:44px 9px 1fr 16px;gap:10px;text-align:left;align-items:start;line-height:1.4}
+.st0 button>i{width:9px;height:9px;border-radius:50%;background:var(--fill);margin-top:5.5px}.st0 button.al>i{background:var(--bad)}.st0 time{color:var(--soft)}.st0 strong{font-weight:600}.st0 em{display:block;font-style:normal;font-size:12px;color:var(--soft)}
+.st0 svg.i{width:14px;height:14px;margin-top:3px;color:var(--soft)}
+#h-list{display:grid;gap:8px}
+#h-form{display:grid;gap:18px}.four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cm{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.cm .opt{padding:2px;font-size:14px}.cm .opt:last-child{font-size:12px;line-height:1.1;white-space:normal;padding:2px 8px}
+.pick{display:grid;gap:8px}.pick>div{display:grid;gap:10px;background:var(--bg);border-radius:12px;padding:12px}.pick .in{white-space:nowrap;display:flex;align-items:center;gap:10px}.pick .in input[type=number]{width:76px}
+.f input,.f select,.f textarea,.pick input[type=number]{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--field);background:var(--card);padding:9px 12px;font-size:16px;font-weight:400}
+/* intensidade: 5 barras que crescem */
+.lv{display:inline-flex;align-items:flex-end;gap:2px;height:16px}.lv u{width:4px;border-radius:2px;background:var(--tick);text-decoration:none}.lv u:nth-child(1){height:5px}.lv u:nth-child(2){height:8px}.lv u:nth-child(3){height:10.5px}.lv u:nth-child(4){height:13px}.lv u:nth-child(5){height:16px}.lv u.f{background:var(--pri)}
+.lvs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.lvs .opt{display:grid;justify-items:center;align-content:center;gap:6px;min-height:62px;padding:6px 0;font-size:11.5px;line-height:1.1}.lvs .opt span:last-child{min-height:2.2em;display:grid;place-items:center}
+.opt[aria-pressed=true] .lv u{background:currentColor;opacity:.35}.opt[aria-pressed=true] .lv u.f{opacity:1}
+#feel>:is(h4,p){padding-inline:6px}#feel{background:var(--wash);margin-inline:-16px;padding:12px 10px;display:grid;gap:10px}
+#phone{border-radius:16px}#phone form{display:flex;gap:8px;align-items:stretch}#phone input{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--field);background:var(--card);padding:8px 12px;font-size:16px}
+#status ul{padding-left:18px;display:grid;gap:3px}
+/* últimas contrações */
+.tb{list-style:none;padding:0;margin-bottom:-6px}.tb>li,.tb button{display:grid;grid-template-columns:26px 1fr 1fr 1fr 40px;gap:8px;align-items:center;text-align:left}.tb li>button{grid-column:1/-1;width:100%;min-height:44px;border:0;border-top:1px solid var(--line);background:none;padding:0}
+.tb .th{font-size:12px;color:var(--soft);padding-bottom:6px}.tb i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--wash);color:var(--pri);font-size:12px;font-weight:700;display:grid;place-items:center}.tb b{font-weight:600}.tb .lv{justify-self:end}.tb .add{justify-self:end;font-size:12px;font-weight:600;color:var(--pri);text-decoration:underline;text-underline-offset:3px}.tb svg.i{width:14px;height:14px;color:var(--soft)}.tb .nw{min-height:44px;border-top:1px solid var(--line);color:var(--pri);font-weight:600}
+#tl{position:relative;height:88px;border-bottom:1px solid var(--field)}
+#tl i{position:absolute;bottom:0;width:7px;margin-left:-3.5px;border-radius:4px 4px 0 0;background:var(--fill);opacity:.5}#tl i:last-of-type{opacity:1}
+#tl i.est{background:none;border:1px dashed var(--pri);opacity:1}
+#tl u{position:absolute;inset:auto 0 66.7%;border-top:1px dashed var(--line);font-size:12px;color:var(--soft);text-decoration:none;line-height:1}#tl u span{position:absolute;bottom:4px;left:0}
+.ax{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);padding-top:6px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pain{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.opt{min-height:44px;border-radius:12px;border:1px solid var(--field);background:var(--card);font-weight:500;padding:5px 6px;line-height:1.2;font-size:13px}
+.opt[aria-pressed=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri);font-weight:600}
+#long{border:2px solid var(--warn)}
+.q{display:grid;gap:8px}
+/* peças: cor suave por assunto (--h) */
+.tn{background:light-dark(hsl(var(--h) 46% 93%),hsl(var(--h) 26% 23%));color:light-dark(hsl(var(--h) 42% 34%),hsl(var(--h) 62% 82%))}
+.tg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.tg.t3{grid-template-columns:repeat(3,1fr)}.tg.t2{grid-template-columns:1fr 1fr}
+.tl{border:0;border-radius:18px;min-height:84px;padding:10px 4px;display:grid;justify-items:center;align-content:center;gap:7px;font-size:13px;font-weight:600;line-height:1.15;text-align:center;text-decoration:none;transition:transform .12s}.tl:active{transform:scale(.95)}.tl svg.i{width:26px;height:26px;stroke-width:1.7}
+.big{min-height:60px;font-size:18px;border-radius:16px;width:100%}
+#status[data-l="2"] h3,#status[data-l="3"] h3,#status[data-l="4"] h3,#status[data-l="5"] h3{font-size:25px!important;line-height:1.12;letter-spacing:-.02em}#status .tl{min-height:68px;background:light-dark(#ffffffb8,#ffffff14);color:inherit;font-size:12.5px}#status[data-z="0"] .tl:not(.tn){background:var(--wash);color:var(--pri)}#status .tl.tn{background:light-dark(hsl(var(--h) 46% 93%),hsl(var(--h) 26% 23%));color:light-dark(hsl(var(--h) 42% 34%),hsl(var(--h) 62% 82%))}
+.bn{text-align:center;display:grid;gap:4px;padding:6px 0}.bn b{font-size:52px;line-height:1;font-weight:600;letter-spacing:-.04em;color:var(--pri)}.bn svg.i{width:34px;height:34px;margin:0 auto 4px;color:#c47b84}
+.fx{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:12px;color:var(--soft)}.fx b{display:block;font-size:17px;color:var(--ink)}
+.i3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.i3 div{display:grid;justify-items:center;gap:8px;font-weight:600;font-size:13px;line-height:1.2}.i3 span{width:100%;height:58px;border-radius:18px;display:grid;place-items:center}.i3 svg.i{width:26px;height:26px}
+/* ordem na tela Contar: atalhos logo acima do relógio */
+#v-contar>.count{order:1}#v-contar>#phone{order:2}#v-contar>#demo-on{order:4}#quick .tl{min-height:66px;font-size:12px;gap:5px;padding:8px 2px}#quick .tl svg.i{width:22px;height:22px}
+#quick .tl:only-child{grid-auto-flow:column;align-items:center;min-height:52px;font-size:14px;gap:8px}
+/* diário */
+.sw{display:grid;grid-template-columns:1fr 1fr;background:light-dark(#e6edf4,#1f272f);border-radius:14px;padding:4px}.sw button{border:0;background:none;min-height:44px;border-radius:11px;font-weight:600;color:var(--soft)}.sw [aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #0001}
+.evo{padding:18px 16px 14px;gap:14px}.evo .hh{display:flex;justify-content:space-between;align-items:end;gap:12px}.evo .hh h3{font-size:25px;letter-spacing:-.02em;line-height:1.1}.evo .hh p{color:var(--soft)}.evo .hh>b{font-size:46px;line-height:.9;letter-spacing:-.04em;color:var(--pri);font-weight:600;white-space:nowrap}.evo .hh>b small{font-size:17px;letter-spacing:0;margin-left:3px}
+.evo svg.g{width:100%;height:132px;overflow:visible}.evo svg.g text{font-size:12px;fill:var(--soft)}
+.pb{display:grid;grid-template-columns:1.2fr 1.6fr 1.3fr 1fr .8fr;gap:4px}.pb button{border:0;background:none;padding:0;min-height:44px;font-size:11.5px;color:var(--soft);display:grid;gap:7px;align-content:start;text-align:left}.pb i{height:10px;border-radius:5px;background:var(--tick)}.pb .ok i{background:var(--fill);opacity:.45}.pb .at i{background:var(--fill)}.pb .at{color:var(--pri);font-weight:700}.pb [aria-pressed=true]{color:var(--ink);font-weight:700}
+.tip{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:14px}.tip b{display:block}
+.hs{list-style:none;padding:0;display:grid;gap:6px}.hs .d{font-weight:700;padding:10px 2px 2px}
+.hs button{width:100%;border:0;background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:10px 14px 10px 10px;display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;text-align:left;min-height:68px}
+.hs button>i{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:19px}.hs svg.i{width:24px;height:24px}.hs strong{display:block;font-size:15px;font-weight:600;line-height:1.25}.hs em{display:block;font-style:normal;font-size:12.5px;color:var(--soft);line-height:1.35}.hs time{font-size:14px;color:var(--soft);align-self:start;padding-top:4px}
+.hs .key button{background:var(--pri);color:var(--onpri)}.hs .key em,.hs .key time{color:inherit;opacity:.85}.hs .key i{background:#ffffff2b;color:inherit}
+/* resumo */
+.hero{background:light-dark(#2f6391,#24445f);color:#fff;border-radius:22px;padding:20px 18px;display:grid;gap:18px}.hero h3{font-size:25px;line-height:1.12;letter-spacing:-.02em}.hero p{opacity:.88}.hero dl{margin:0;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #ffffff33;padding-top:16px}.hero dl div+div{border-left:1px solid #ffffff33;padding-left:14px}.hero dt{font-size:12px;opacity:.85}.hero dd{margin:0;font-size:25px;font-weight:600;letter-spacing:-.03em;line-height:1.25}
+.rw{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start}.rw>i{width:44px;height:44px;border-radius:14px;display:grid;place-items:center}.rw+.rw{border-top:1px solid var(--line);padding-top:12px}.rw b{display:block;font-size:12px;color:var(--soft);font-weight:500}.rw span{display:block;font-weight:600;font-size:15px;line-height:1.35}
+/* sinais */
+.sgn{border:0;border-radius:20px;padding:14px;min-height:104px;text-align:left;display:grid;gap:10px;align-content:space-between;background:var(--card);box-shadow:var(--sh);font-weight:600;font-size:14px;line-height:1.25}.sgn svg.i{width:28px;height:28px;color:var(--bad)}.sgn small{display:block;font-weight:400;font-size:12px;color:var(--soft);margin-top:3px}
+.sgn[aria-pressed=true]{background:var(--bad);color:var(--onbad)}.sgn[aria-pressed=true] :is(svg.i,small){color:inherit}
+.red{background:light-dark(#b3170d,#7d1c15);color:#fff;border-radius:24px;padding:16px;display:grid;gap:12px}.red a{background:#fff;color:#a3150c;border:0}.red .sgn{background:#ffffff21;color:#fff;box-shadow:none}.red .sgn svg.i{color:#fff}.red .sgn small{color:#fff}.red .sgn[aria-pressed=true]{background:#fff;color:#a3150c}.red .sgn[aria-pressed=true] :is(svg.i,small){color:#a3150c}.red h3{font-size:20px}
+/* plano */
+.ac{background:var(--card);border-radius:20px;box-shadow:var(--sh);border:1px solid light-dark(transparent,var(--line))}.ac>summary{padding:12px 16px 12px 12px;gap:12px;color:var(--ink);list-style:none}.ac>summary::-webkit-details-marker{display:none}.ac>summary i{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;flex:none}.ac>summary svg.i{width:24px;height:24px}.ac>summary span{flex:1}.ac>summary b{display:block;font-size:16px;font-weight:700}.ac>summary small{display:block;font-weight:400;font-size:13px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ac>summary::after{margin-left:0;color:var(--soft)}.acb{padding:4px 16px 18px;display:grid;gap:14px}.ac.wide,form .ac{grid-column:1/-1}
+/* parto */
+.tt .tl{background:var(--wash);color:var(--pri)}
+.gear{height:44px;border:0;background:none;color:var(--soft);display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:0 4px}.gear[aria-current=page]{color:var(--pri)}
+.sw.s3{grid-template-columns:repeat(4,1fr)}.s3 button{font-size:13.5px;padding:0}.n3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.n3 div{border-radius:16px;padding:12px 6px;font-size:12px;line-height:1.25}.n3 b{display:block;font-size:22px;letter-spacing:-.02em}.ptv{display:grid;gap:12px}
+.pg{height:8px;border-radius:9px;background:#ffffff33;overflow:hidden}.pg i{display:block;height:100%;background:#fff;border-radius:9px}
+.hero .btn{background:#fff;color:#24507a;border:0}.hero .btn.gh{background:#ffffff24;color:#fff}
+.chc{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}.chc:first-child{border:0;padding-top:4px}.chc h4{font-size:16px;font-weight:700;line-height:1.25}.chc p{font-size:13.5px;line-height:1.42;color:var(--soft)}
+.ct{display:flex;justify-content:space-between;align-items:start;gap:10px}.tag{flex:none;font-size:11.5px;font-weight:700;border-radius:99px;padding:4px 10px}
+.c3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.c3 button{min-height:46px;border:1px solid var(--field);border-radius:14px;background:none;font-size:13px;font-weight:600;padding:4px}.c3 [aria-pressed=true]{border-color:transparent;background:light-dark(hsl(var(--h) 45% 34%),hsl(var(--h) 55% 78%));color:light-dark(#fff,#16181b)}
+.warnp{background:light-dark(#fff6da,#2d2511);border-radius:12px;padding:10px 12px;color:var(--ink)!important}
+.qs{display:grid;gap:8px}.qs div{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center;font-size:17px;font-weight:600;line-height:1.25}.qs i{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-style:normal;font-weight:700}
+.say{background:var(--bg);border-radius:14px;padding:11px 13px;font-size:14px}.say b{display:block;font-size:12px;color:var(--soft);font-weight:600}
+/* listas */
+section.v{display:grid;gap:12px}section.v>h2{padding-top:4px}
+.list{list-style:none;padding:0}
+.list li+li{border-top:1px solid var(--line)}
+.list button{width:100%;min-height:52px;background:none;border:0;text-align:left;padding:10px 0;display:grid;gap:2px 12px;align-items:center}
+.card{padding:4px 16px}
+.h button{grid-template-columns:44px 1fr 52px}.h b{font-weight:600}.h .d{text-align:right}.h .lv{height:11px;gap:1.5px;margin-right:4px;transform-origin:bottom}.h .lv u{width:3px;transform:scaleY(.69);transform-origin:bottom}
+.h .d i{display:block;height:3px;border-radius:4px;background:var(--wash);margin-top:5px}.h .d i i{margin:0;background:var(--fill)}
+.todo{color:var(--pri);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.day{font-weight:600;color:var(--soft);padding:12px 2px 8px}.day::first-letter{text-transform:uppercase}
+.s button{grid-template-columns:24px 1fr}.s strong{font-weight:500}.s em{display:block;font-style:normal;color:var(--soft);font-size:12px;line-height:1.4}
+.s .box{width:22px;height:22px;border:1.5px solid var(--field);border-radius:7px;display:grid;place-items:center}
+.s [aria-pressed=true] .box{background:var(--bad);border-color:var(--bad);color:var(--onbad)}.s [aria-pressed=false] svg{display:none}
+.s [aria-pressed=true] strong{color:var(--bad);font-weight:700}.s svg{width:15px;height:15px;stroke-width:3}
+.sos{background:var(--card);border:1.5px solid var(--bad);border-radius:16px;padding:16px 16px 4px;display:grid;gap:10px}
+.sos h3{color:var(--bad)}.sos .btn{background:var(--bad);color:var(--onbad);border:0}
+.tips{padding-left:18px;display:grid;gap:8px}.tips li::marker{color:var(--pri)}
+/* plano */
+form{display:grid;gap:12px}
+form fieldset{margin:0;padding:16px;display:grid;gap:14px;align-content:start}legend{float:left;width:100%;font-size:15px;font-weight:700;padding:0}
+label.f{display:grid;gap:6px;font-weight:500;font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.lims{display:grid;gap:12px}.lim{background:var(--bg);border-radius:14px;padding:14px 14px 4px}
+.st{display:flex;align-items:center;gap:6px;min-height:54px}.st+.st{border-top:1px solid var(--line)}.st label{flex:1;line-height:1.3}
+.st button{width:44px;height:44px;border:0;background:none;color:var(--pri);display:grid;place-items:center;padding:0;flex:none}
+.st span{display:flex;align-items:baseline;justify-content:center;width:70px;font-size:12px;color:var(--soft)}
+.st input{width:42px;border:0;background:none;text-align:right;padding:6px 4px 6px 0;font-size:16px;font-weight:600;color:var(--ink);appearance:textfield;-moz-appearance:textfield;border-radius:6px}
+.st input::-webkit-inner-spin-button{appearance:none;margin:0}
+.ck{display:flex;gap:10px;align-items:center;font-weight:500;min-height:44px}.ck input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--pri)}
+#early{background:var(--warn);color:var(--warnink);border:0;padding:12px 14px;box-shadow:none}
+dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);width:min(480px,calc(100vw - 24px));max-height:88dvh;overflow:auto;padding:20px}
+dialog::backdrop{background:#0a1415a6}
+dialog>div{display:grid;gap:14px}dialog h3{font-size:18px}
+#sumtext{display:grid;gap:8px;font-size:15px;line-height:1.45}
+#toast{position:fixed;inset:auto 16px calc(70px + env(safe-area-inset-bottom,0px));margin:auto;max-width:480px;background:var(--ink);color:var(--bg);border-radius:14px;padding:3px 4px 3px 16px;min-height:48px;display:flex;align-items:center;gap:10px;z-index:9;font-weight:500;line-height:1.3}
+body:has(#v-contar:not([hidden])) #toast{bottom:calc(162px + env(safe-area-inset-bottom,0px))}#toast span{flex:1}#toast button{border:0;background:none;color:inherit;text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0 12px;font-weight:700}
+@media(max-width:600px){dialog{margin:auto 0 0;width:100%;max-width:none;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}}
+@media(min-width:760px){.count{max-width:560px;width:100%;margin:auto}.lims{grid-template-columns:1fr 1fr}form{grid-template-columns:1fr 1fr}form .wide{grid-column:1/-1}.sg{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}}
+@media(max-width:759px){.sg{display:grid;gap:12px}}
+@media(max-width:350px){.nums b{font-size:16px}.lvs{gap:3px!important}.lvs .opt{font-size:10.5px!important}.st span{width:60px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><svg class="mark" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="20" cy="20" r="6" fill="currentColor" stroke="none"/><path d="M20 8a12 12 0 0 1 12 12M20 32A12 12 0 0 1 8 20"/><path d="M20 2a18 18 0 0 1 18 18M20 38A18 18 0 0 1 2 20" opacity=".4"/></svg><div><h1>Compasso</h1><span class="soft small" id="weeks"></span></div><button class="gear" data-v="plano" aria-label="Ajustes: contatos, gestação e avisos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5"/></svg>Ajustes</button><button id="mode"></button></header>
+<main>
+<div id="demo" hidden><span>Exemplo com dados fictícios</span><button id="demo-off">Sair do exemplo</button><div id="kinds" role="group" aria-label="Situação do exemplo"><button data-kind="g">Verde</button><button data-kind="y">Amarelo</button><button data-kind="r">Vermelho</button><button data-kind="h">Hospital</button></div></div>
+
+<section id="v-contar" class="v">
+  <div id="status" aria-live="polite"></div>
+      <div id="intro" class="panel" hidden><div class="i3"><div><span class="tn" style="--h:210"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>Veio, toque Começou</div><div><span class="tn" style="--h:350"><svg class="i" viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></svg></span>Passou, toque Parou</div><div><span class="tn" style="--h:160"><svg class="i" viewBox="0 0 24 24"><path d="M4 16v-4l2-6h12l2 6v4zM4 12h16M6 16v3M18 16v3"/></svg></span>O app diz quando ir</div></div></div>
+      <div id="long" class="panel" hidden>
+        <h3>A contração ainda está acontecendo?</h3>
+        <p>Se a barriga fica dura e não relaxa, vá para o hospital agora.</p>
+        <div class="row"><button class="btn" id="long-yes">Ainda está</button><button class="btn main" id="long-no">Já passou, esqueci de parar</button></div>
+      </div>
+      <div id="phone" class="panel" hidden><label for="q-tel"><b>Telefone do obstetra ou da maternidade</b> <span class="soft small">opcional</span></label><form id="q-form"><input id="q-tel" type="tel" autocomplete="off"><button class="btn main">Salvar</button></form></div>
+      <div id="first" class="panel" hidden><h3>É o primeiro parto?</h3><div class="row"><button class="btn" data-births="0">Sim, é o primeiro</button><button class="btn" data-births="1">Já teve parto</button></div></div>
+  <div class="count">
+    <div class="side" id="sa">
+      <div class="live" id="live">
+        <div class="face"><svg id="ticks" viewBox="0 0 200 200" aria-hidden="true"></svg><div><b id="now-t">0:00</b><span id="now-s">pronto</span></div></div>
+        <div id="vt"></div>
+        <div id="feel" hidden><h4 id="feel-t"></h4><div class="lvs" id="lvs" role="group" aria-label="Intensidade da contração"></div><p class="soft small" id="lv-d"></p></div>
+        <div class="tlb"><button class="btn link" id="missed">Faltou marcar uma</button><button class="btn link" id="all" data-v="historico" data-dv="b">Ver todas</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="tg" id="quick"></div>
+  <button class="btn link" id="demo-on">Ver um exemplo</button>
+  <div id="dock"><div><button id="go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path id="go-i"/></svg><b id="go-t">Começou</b></button></div></div>
+</section>
+
+
+<section id="v-historico" class="v" hidden>
+  <h2>Diário</h2>
+  <div class="sw" role="group" aria-label="O que ver"><button data-dv="a">História</button><button data-dv="b">Contrações</button></div>
+  <div id="dv-a" style="display:grid;gap:12px"><div class="panel evo" id="fases"></div><button class="btn main big" id="h-open"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Registrar</button><ol class="hs" id="story"></ol></div>
+  <div id="dv-b" style="display:grid;gap:12px"><div class="panel" id="chart"><h3>Última hora</h3><div><div id="tl" role="img" aria-label="Contrações da última hora"></div><div class="ax"><span>Há 1 hora</span><span>30 min</span><span>Agora</span></div></div></div>
+  <div class="row"><button class="btn tint" id="add">Adicionar</button><button class="btn" id="copy-h">Copiar tudo</button></div>
+  <div id="hist"></div></div>
+  <button class="btn link" id="wipe">Apagar registros</button>
+</section>
+
+<section id="v-resumo" class="v" hidden>
+  <h2>Resumo</h2>
+  <div id="rs"></div>
+  <div class="row" id="rs-call"></div>
+  <button class="btn link" id="sum-copy">Copiar resumo</button>
+</section>
+
+<section id="v-sinais" class="v" hidden>
+  <h2>Sinais de alerta</h2>
+  <p class="soft">Toque no que está acontecendo.</p>
+  <div class="red"><h3>Ligue 192 agora</h3><div class="tg t2" id="s5"></div><a class="btn big" href="tel:192">Ligar 192</a></div>
+  <h3 style="font-size:20px;padding-top:6px">Vá para o hospital agora</h3><div class="tg t2" id="s4"></div>
+  <p class="soft">Algo parece errado e não está aqui? Procure o hospital.</p>
+  <details class="ac"><summary><i class="tn" style="--h:270"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.500-7 10-7 10"/></svg></i><span><b>Para quem acompanha</b><small>Como ajudar durante as contrações</small></span></summary><div class="acb"><ul class="tips">
+    <li>Durante a contração: marque o início e o fim, fale pouco e não faça perguntas.</li>
+    <li>Pressione a lombar com a palma da mão, se ela gostar. Pare se incomodar.</li>
+    <li>Respire junto, devagar, soltando o ar por mais tempo. Lembre de soltar o maxilar e os ombros.</li>
+    <li>Entre uma e outra: ofereça água, diminua a luz e o barulho e sugira mudar de posição.</li>
+    <li>Tenha o plano de parto aberto na aba Parto.</li>
+    <li>Deixe à mão documentos, Caderneta da Gestante, bolsa e transporte.</li>
+    <li>Se tiver dúvida, vão ao hospital. A aba Resumo já traz o que dizer.</li></ul></div></details>
+  <p class="small soft">Baseado na <a href="https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/s/saude-da-mulher/publicacoes/caderneta-brasileira-da-gestante.pdf">Caderneta Brasileira da Gestante, 2026</a>, com acréscimos de orientação obstétrica geral que ainda precisam de revisão profissional.</p>
+</section>
+
+<section id="v-parto" class="v" hidden>
+  <h2>Meu parto</h2>
+  <div class="sw s3" role="group" aria-label="O que ver"><button data-pt="a">Escolhas</button><button data-pt="b">Na hora</button><button data-pt="c">Direitos</button><button data-pt="d">Depois</button></div>
+  <div id="pt" class="ptv"></div>
+</section>
+
+<section id="v-plano" class="v" hidden>
+  <h2>Ajustes</h2>
+  <button class="btn main big" id="inst" hidden>Instalar no celular</button>
+  <form id="plan">
+    <details class="ac"><summary><i class="tn" style="--h:160"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4h14v17M3 21h18M12 7v6M9 10h6M10 21v-4h4v4"/></svg></i><span><b>Hospital e contatos</b><small id="ac-1"></small></span></summary><div class="acb">
+      <label class="f">Maternidade ou hospital<input id="place" autocomplete="off"></label>
+      <label class="f">Obstetra ou maternidade (telefone)<input id="tel" type="tel" autocomplete="off"></label>
+      <label class="f">Telefone do acompanhante<input id="tel2" type="tel" autocomplete="off"></label>
+      <label class="f">Minutos até o hospital<input id="trip" type="number" inputmode="numeric" min="0" max="600"></label>
+    </div></details>
+    <details class="ac"><summary><i class="tn" style="--h:340"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg></i><span><b>Gestação</b><small id="ac-2"></small></span></summary><div class="acb">
+      <label class="f">Data provável do parto<input id="due" type="date"></label>
+      <label class="f">Partos anteriores<select id="births"><option value="">Não informado</option><option value="0">Nenhum</option><option value="1">1</option><option value="2">2 ou mais</option></select></label>
+      <label class="f">Idade da gestante<input id="i-age" type="number" inputmode="numeric" min="10" max="60"></label>
+      <label class="f">Saúde: o que a equipe precisa saber<textarea id="risk" rows="2"></textarea></label>
+    </div></details>
+    <details class="ac"><summary><i class="tn" style="--h:40"><svg class="i" viewBox="0 0 24 24"><path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16M12 5c0-2 1-3 2.500-3M9 12.500v.1M15 12.500v.1M9.500 16c1.500 1.300 3.500 1.300 5 0"/></svg></i><span><b>Bebê</b><small id="ac-3"></small></span></summary><div class="acb">
+      <div class="two"><label class="f">Peso aproximado (g)<input id="i-w" type="number" inputmode="numeric" min="300" max="7000"></label><label class="f">Tamanho (cm)<input id="i-l" type="number" inputmode="numeric" min="20" max="65"></label></div>
+      <label class="f">Estado, segundo a equipe<textarea id="i-baby" rows="2"></textarea></label>
+    </div></details>
+    <details class="ac"><summary><i class="tn" style="--h:210"><svg class="i" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg></i><span><b>Avisos</b><small id="ac-4"></small></span></summary><div class="acb">
+      <p class="soft">Valores iniciais. Confirme com quem faz seu pré-natal. </p>
+      <details><summary>O que mais faz o app mandar ir</summary><ul class="tips"><li>6 ou mais contrações em 10 minutos, ou uma com mais de 2 minutos (<a href="https://www.nhs.uk/best-start-in-life/pregnancy/preparing-for-labour-and-birth/signs-of-going-into-labour/">NHS</a>).</li><li>Não estar aguentando em casa (<a href="https://www.rightdecisions.scot.nhs.uk/maternity-gynaecology-guidelines/maternity/antenatal-general/latent-phase-labour-409/">NHS da Escócia</a>).</li><li>Já ter tido parto e intervalos de até 8 minutos (<a href="https://www.bmc.org/sites/default/files/2026-07/Labor%20signs%20and%20early%20labor%20support_PORTUGUESE.pdf">Boston Medical Center</a>).</li><li>Dor muito forte em 2 das últimas 3 contrações, ou 12 horas desde a primeira. Regras provisórias, sem fonte, até a revisão de um profissional.</li></ul></details>
+      <p id="early" class="panel" hidden></p>
+      <div class="lims"><div class="lim"><h3>Hora de ir</h3><div class="st"><label for="ci">Intervalo de até</label><button type="button" data-step="-1" data-for="ci" aria-label="Diminuir intervalo de até"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><span><input id="ci" type="number" inputmode="decimal" min="1" max="20" step="0.5">min</span><button type="button" data-step="1" data-for="ci" aria-label="Aumentar intervalo de até"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div><div class="st"><label for="cd">Duração a partir de</label><button type="button" data-step="-1" data-for="cd" aria-label="Diminuir duração a partir de"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><span><input id="cd" type="number" inputmode="decimal" min="10" max="120" step="5">s</span><button type="button" data-step="1" data-for="cd" aria-label="Aumentar duração a partir de"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div><div class="st"><label for="cw">Mantido por</label><button type="button" data-step="-1" data-for="cw" aria-label="Diminuir mantido por"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><span><input id="cw" type="number" inputmode="decimal" min="10" max="180" step="5">min</span><button type="button" data-step="1" data-for="cw" aria-label="Aumentar mantido por"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div></div>
+<div class="lim"><h3>Ir com urgência</h3><div class="st"><label for="gi">Intervalo de até</label><button type="button" data-step="-1" data-for="gi" aria-label="Diminuir intervalo de até"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><span><input id="gi" type="number" inputmode="decimal" min="1" max="20" step="0.5">min</span><button type="button" data-step="1" data-for="gi" aria-label="Aumentar intervalo de até"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div><div class="st"><label for="gd">Duração a partir de</label><button type="button" data-step="-1" data-for="gd" aria-label="Diminuir duração a partir de"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><span><input id="gd" type="number" inputmode="decimal" min="10" max="120" step="5">s</span><button type="button" data-step="1" data-for="gd" aria-label="Aumentar duração a partir de"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div><div class="st"><label for="gw">Mantido por</label><button type="button" data-step="-1" data-for="gw" aria-label="Diminuir mantido por"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><span><input id="gw" type="number" inputmode="decimal" min="10" max="180" step="5">min</span><button type="button" data-step="1" data-for="gw" aria-label="Aumentar mantido por"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div></div></div>
+      <label class="ck"><input id="ok" type="checkbox"><span>Confirmei estes valores com o profissional</span></label>
+      <label class="f">Orientação que recebi<textarea id="note" rows="2"></textarea></label>
+    </div></details>
+  <details class="ac"><summary><i class="tn" style="--h:270"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></i><span><b>Levar meus dados</b><small>Cópia para outro aparelho</small></span></summary><div class="acb"><p class="soft">Copie aqui e cole no outro aparelho. O texto tem tudo o que você registrou, então não mande para outras pessoas.</p><button type="button" class="btn main" id="bk-copy">Copiar meus dados</button><label class="f">Colar dados de outro aparelho<textarea id="bk-in" rows="3" autocomplete="off"></textarea></label><p id="bk-err" class="err" role="alert" hidden></p><button type="button" class="btn" id="bk-go">Trocar pelos dados colados</button></div></details>
+  </form>
+  <p class="small soft">Tudo fica salvo só neste aparelho. Este app mede o tempo e mostra o plano combinado. Ele não avalia a mãe nem o bebê e não substitui atendimento.</p>
+  <p class="small soft">Versão 23</p>
+</section>
+</main>
+
+<nav aria-label="Principal"><div>
+<button data-v="contar"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Contar</button>
+<button data-v="historico"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Diário</button>
+<button data-v="resumo"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Resumo</button>
+<button data-v="sinais"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19zM12 10v4M12 17v.1"/></svg>Sinais</button>
+<button data-v="parto"><svg class="i" viewBox="0 0 24 24"><path d="M8 5H6v16h12V5h-2M9 3h6v4H9zM9 14l2 2 4-4"/></svg>Parto</button>
+</div></nav>
+
+<dialog id="edit" aria-labelledby="edit-h"><div><h3 id="edit-h"></h3>
+  <div class="two"><label class="f">Data<input id="e-date" type="date"></label><label class="f">Início<input id="e-time" type="time" step="1"></label></div>
+  <label class="f">Duração em segundos (vazio se não souber)<input id="e-dur" type="number" inputmode="numeric" min="1" max="600"></label>
+  <div class="q"><h4>Como foi?</h4><div class="lvs" id="e-lv" role="group" aria-label="Intensidade da contração"></div><p class="soft small" id="e-lvd"></p></div>
+  <p id="e-err" role="alert" class="err" hidden></p>
+  <div class="row"><button class="btn main" id="e-save">Salvar</button><button class="btn" data-close>Cancelar</button></div><button class="btn link" id="e-skip">Não sei o horário</button><button class="btn link" id="e-del">Apagar esta contração</button></div></dialog>
+<dialog id="hap" aria-labelledby="h-t"><div><h3 id="h-t"></h3><div id="h-list"></div>
+  <div id="h-form">
+    <div id="h-topic" class="q"><h4 id="h-q"></h4><div id="h-opt" role="group" aria-labelledby="h-q"></div><div id="h-sub"></div></div>
+    <div id="h-born" class="q"><h4>Como nasceu?</h4><div class="seg" id="h-how" role="group" aria-label="Como nasceu"></div><div class="two"><label class="f">Peso (g)<input id="h-w" type="number" inputmode="numeric" min="300" max="7000" placeholder="Opcional"></label><label class="f">Tamanho (cm)<input id="h-l" type="number" inputmode="numeric" min="20" max="65" placeholder="Opcional"></label></div></div>
+    <p id="h-hint" class="soft"></p>
+    <div class="q"><h4>Quando foi?</h4><div class="four" id="h-day" role="group" aria-label="Quando foi"></div><div class="two" id="h-when"><label class="f" id="h-dl">Data<input id="h-date" type="date"></label><label class="f" id="h-tl">Hora aproximada<input id="h-time" type="time"></label></div><p id="h-auto" class="soft small" role="status" hidden></p></div>
+    <div class="two" id="h-rit"><label class="f">A cada quantos min?<input id="h-ev" type="number" inputmode="numeric" min="1" max="240" placeholder="Opcional"></label><label class="f">Duravam (segundos)<input id="h-du" type="number" inputmode="numeric" min="5" max="300" placeholder="Opcional"></label></div>
+    <div id="h-hosp" style="display:grid;gap:18px">
+      <div class="q"><h4>Quantos centímetros de dilatação?</h4><div class="cm" id="h-cm" role="group" aria-label="Centímetros de dilatação"></div></div>
+      <div class="q"><h4>O que orientaram?</h4><div class="seg" id="h-go" role="group" aria-label="O que orientaram"></div></div>
+      <div class="q" id="h-ret"><h4>Quando voltar? <span class="soft" style="font-weight:400">Pode marcar mais de uma</span></h4><div class="pick" id="h-pick" role="group" aria-label="Quando voltar"></div></div>
+      <details id="h-more"><summary>Batimentos do bebê e anotações</summary><div class="q"><label class="f">Batimentos por minuto<input id="h-bpm" type="number" inputmode="numeric" min="30" max="250"></label><p id="h-warn" class="err" role="alert" hidden>Fora da faixa usual de 110 a 160. Confirme o número e fale com a equipe agora.</p><label class="f">Anotação (só aparece no Resumo)<textarea id="h-note" rows="2"></textarea></label></div></details>
+    </div>
+    <label class="f" id="h-memo">Algo mais (opcional)<input id="h-m" autocomplete="off"></label>
+    <p id="h-err" class="err" role="alert" hidden></p>
+    <div class="row"><button class="btn" id="h-back">Voltar</button><button class="btn main" id="h-save">Salvar</button></div><button class="btn link" id="h-del">Apagar este item</button>
+  </div><button class="btn" id="h-close" data-close>Fechar</button></div></dialog>
+<dialog id="conf" aria-labelledby="conf-h"><div><h3 id="conf-h">O que apagar?</h3><p>Seus ajustes e o plano de parto continuam salvos. Isto não pode ser desfeito.</p><button class="btn" id="conf-all">Tudo: contrações, sinais e diário</button><div class="row"><button class="btn" data-close>Cancelar</button><button class="btn main" id="conf-ok">Só contrações e sinais</button></div></div></dialog>
+<div id="toast" role="status" hidden><span></span><button></button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),MIN=6e4,HOUR=36e5,KEY='compasso-v1';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const blank=()=>({list:[],run:null,gap:false,signs:{},seen:null,cope:null,plan:{v:2,ci:5,cd:30,cw:15,gi:3,gd:30,gw:30},info:{ex:[],per:[],log:[]}});
+// log: diário {id,t,k,...}. k: go saiu, arr chegou, left voltou, born, plac, alta, ou um assunto de TP com v:[respostas], x:{resposta:detalhe}, m:anotação
+// info: {t0, water, age, baby, w, l, ex:[{id,t,cm,bpm,note,go:home|obs|in,rm:min,rh:horas,rw:bolsa,rn:não explicaram}], per:[{id,t,k:strong|rhythm,ev,du,it}]}
+// list: {id,s:início ms,d:duração ms|null,gap,lv:1-5 (0 = apagado)}; registros antigos têm talk 0-2 e pain 1-10, que ficam guardados
+let saveOk=true,demo=false,longOff=false,real,S;
+const read=()=>{const b=blank();try{const x=JSON.parse(localStorage.getItem(KEY)||'{}');const P={...b.plan,...x.plan};
+  // Plano antigo ainda no valor inicial de 60 min, sem confirmação do profissional: passa ao novo valor inicial
+  if(x.plan&&!x.plan.v){P.v=2;if(P.cw===60&&!P.ok)P.cw=15}
+  const I={...b.info,...x.info};I.log=[...I.log];const {ack,hosp,out,...y}=x;
+  // Versões antigas guardavam ida, chegada e saída fora do diário
+  if(out)I.log.push({id:'m-out',t:out,k:'left'});if(ack&&!(hosp&&ack.t>=hosp))I.log.push({id:'m-go',t:ack.t,k:'go'});if(hosp)I.log.push({id:'m-arr',t:hosp,k:'arr'});
+  return{...b,...y,plan:P,info:I}}catch{return b}};
+const save=()=>{if(demo)return;try{localStorage.setItem(KEY,JSON.stringify(S));saveOk=true}catch{saveOk=false}};
+S=read();
+
+// Ícone e cor de cada assunto: os mesmos em todas as telas
+const K={cm:['M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M19 8v4',210],bb:['M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16M12 5c0-2 1-3 2.5-3M9 12.5v.1M15 12.5v.1M9.5 16c1.5 1.300 3.500 1.300 5 0',40],bag:['M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11',190],mom:['M3 12h4l2-5 4 11 3-7 1 1h4',340],med:['M4.9 13.1l8.2-8.2a4.2 4.2 0 0 1 6 6l-8.200 8.200a4.200 4.200 0 0 1-6-6M9 9l6 6',270],dec:['M8 5H6v16h12V5h-2M9 3h6v4H9zM9 14l2 2 4-4',160],way:['M12 21v-7M12 14 6 8V3M12 14l6-6V3',230],
+ start:['M8 5v14l11-7z',210],strong:['M4 18 10 11l4 4 6-8M15 7h5v5',20],rhythm:['M3 12h4l3-7 4 14 3-7h4',210],water:['M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11',0],hosp:['M5 21V4h14v17M3 21h18M12 7v6M9 10h6M10 21v-4h4v4',160],go:['M4 16v-4l2-6h12l2 6v4zM4 12h16M6 16v3M18 16v3',160],arr:['M5 21V4h14v17M3 21h18M12 7v6M9 10h6M10 21v-4h4v4',160],left:['M4 11l8-7 8 7v9H4z',30],alta:['M4 11l8-7 8 7v9H4z',30],born:['M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.500-7 10-7 10',345],plac:['m5 12 5 5 9-10',160],rel:['M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3M12 15v2',0],
+ al:['M12 3 2.500 20h19zM12 10v4M12 17v.1',0],cope:['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8.500 16.500c2-2 5-2 7 0M9 9.500v.1M15 9.500v.1',20],wa:['M4 20l1.500-4A8 8 0 1 1 8.500 19z',150],tel:['M5 3h4l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2',210],add:['M12 5v14M5 12h14',210]};
+const SI={push:'M12 3v11M7 10l5 5 5-5M5 20h14',bleed5:'M9 4s4.500 5 4.500 8a4.500 4.500 0 0 1-9 0C4.500 9 9 4 9 4M17 11s3 3.500 3 5.500a3 3 0 0 1-6 0c0-2 3-5.500 3-5.500',cord:'M6 3c0 5 12 4 12 9s-12 4-12 9',faint:'M13 3 5 14h6l-1 7 8-11h-6z',water:K.bag[0],bleed:K.bag[0]+'M9 14a3 3 0 0 0 3 3',move:K.bb[0],head:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',bp:'M4 18a9 9 0 1 1 16 0M12 15l4-5',belly:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 8v5M12 16v.1',fever:'M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0',pre:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'};
+const sv=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const tile=(k,n,at,plain)=>`<button type="button" class="tl${plain?'':' tn'}" style="--h:${K[k][1]}" ${at}>${sv(K[k][0])}<span>${n}</span></button>`;
+const TALK=['Conversou','Pausou para respirar','Não conseguiu falar'];
+const LV=[['Leve','dá para conversar normalmente'],['Incômoda','converso, mas incomoda'],['Moderada','preciso parar para respirar'],['Forte','só consigo dizer poucas palavras'],['Muito forte','não consigo falar']];
+const lvl=c=>c.lv!=null?c.lv||null:c.pain?Math.ceil(c.pain/2):null;
+const lvI=n=>`<span class="lv" aria-hidden="true">${LV.map((_,i)=>`<u${i<n?' class="f"':''}></u>`).join('')}</span>`;
+const lvB=(k,v)=>LV.map((x,i)=>`<button type="button" class="opt" data-${k}="${i+1}" aria-pressed="${v===i+1}">${lvI(i+1)}<span>${x[0]}</span></button>`).join('');
+const lvD=v=>v?`${LV[v-1][0]}: ${LV[v-1][1]}.`:'Leve é conversar normalmente. Muito forte é não conseguir falar.';
+// Plano de parto: [chave, título, etiqueta, explicação, aviso ao recusar]. r recomendado, c só com motivo, n não recomendado, e escolha
+const PT=[['No trabalho de parto','rhythm',[
+ ['acomp','Acompanhante o tempo todo','d','Você escolhe quem fica. Vale no SUS e na rede particular.'],
+ ['doula','Doula','d','A maternidade deve permitir se você pedir. Ela não ocupa o lugar do acompanhante.'],
+ ['andar','Andar e mudar de posição','r','Movimento e posições confortáveis devem ser incentivados.'],
+ ['comer','Beber e comer leve','r','Pode ser limitado se houver risco maior de anestesia ou uso de alguns remédios para dor.'],
+ ['semrem','Aliviar a dor sem remédio','r','Banho, massagem, respiração, música e movimento.'],
+ ['anest','Anestesia, se eu pedir','d','Seu pedido já é motivo suficiente, com qualquer dilatação. A equipe explica os riscos.'],
+ ['bat','Ouvir o coração do bebê','r','Na fase ativa, costuma ser a cada 30 minutos.','Mostra se o bebê está bem. Converse com a equipe antes de recusar.'],
+ ['toque','Exame de toque','c','Costuma ser a cada 4 horas. Antes disso, só com motivo ou se você quiser.'],
+ ['estud','Estudantes na sala','e','Você pode aceitar ou não. Devem pedir sua permissão.'],
+ ['oxi','Ocitocina para acelerar','c','Não é de rotina. Pode ser indicada quando o parto para de evoluir.'],
+ ['bolsa','Romper a bolsa','c','Não é de rotina. Pode ser indicado quando o parto para de evoluir.'],
+ ['enema','Lavagem intestinal','n','Não deve ser feita de rotina.'],
+ ['pelos','Raspar os pelos','n','Não deve ser feito de rotina.']]],
+['Na hora de nascer','born',[
+ ['pos','Escolher a posição','r','De lado, de cócoras ou de quatro apoios. Deitada de costas deve ser evitada.'],
+ ['puxo','Fazer força no meu tempo','r','Sem comando para empurrar. Com anestesia, a equipe pode precisar orientar.'],
+ ['kris','Empurrarem a barriga','n','É a manobra de Kristeller e não deve ser feita. As manobras para soltar o ombro do bebê são outra coisa, usadas em emergência.'],
+ ['epi','Corte na vagina','c','Não deve ser rotina. Só com motivo, explicação, sua permissão e anestesia.'],
+ ['forc','Fórceps ou vácuo','c','Só quando é preciso proteger você ou o bebê, com explicação antes.'],
+ ['oxi3','Ocitocina logo após nascer','r','Uma injeção na mãe, depois que o bebê sai.','Ajuda a evitar hemorragia. Converse com a equipe antes de recusar.']]],
+['Com o bebê','bb',[
+ ['pele','Pele a pele na hora','r','O bebê vai direto para o seu peito, se vocês dois estiverem bem.'],
+ ['cordao','Esperar para cortar o cordão','r','De 1 a 5 minutos ou até parar de pulsar. Se o bebê precisar de ajuda para respirar, corta antes.'],
+ ['mama','Mamar na primeira hora','r','Com apoio da equipe, se você quiser amamentar.'],
+ ['junto','Bebê sempre com a gente','r','Sem separação de rotina na primeira hora. Exames com um de vocês por perto.'],
+ ['asp','Aspirar nariz e boca','c','Não é de rotina em bebê que nasceu bem.'],
+ ['vitk','Vitamina K','r','Uma injeção recomendada para todos os bebês.','Evita sangramento grave. Converse com a equipe antes de recusar.'],
+ ['colirio','Proteção dos olhos','r','A pomada de eritromicina é a preferida. O nitrato de prata fica para quando faltar outra opção.','Evita infecção grave nos olhos. Converse com a equipe antes de recusar.'],
+ ['banho','Esperar para dar o primeiro banho','r','De preferência depois de 24 horas. Em alguns casos, como mãe com HIV, a equipe orienta banho logo.'],
+ ['formula','Fórmula ou água com açúcar','c','Só com indicação da equipe e explicação antes.']]],
+['Se for cesárea','arr',[
+ ['motivo','Saber o motivo antes','d','A equipe explica por que é preciso e quais são os riscos.'],
+ ['acompc','Acompanhante na sala','d','Só pode ser limitado por segurança, com justificativa da equipe.'],
+ ['maos','Mãos livres para tocar o bebê','e','Combine com a equipe. Depende da segurança na cirurgia.'],
+ ['pelec','Pele a pele na cesárea','r','Também é possível, se vocês dois estiverem bem.']]]];
+const PTG={d:['Seu direito',210],r:['Recomendado',160],c:['Só com motivo',40],n:['Não recomendado',0],e:['Escolha sua',270]},PA={s:['Quero',160],c:['Conversar',40],n:['Não quero',350]},PALL=PT.flatMap(g=>g[2]);
+const SIGNS=[
+ ['push',5,'Vontade de empurrar ou bebê aparecendo','Fora do hospital, ligue 192. No hospital, chame a equipe.','vontade de empurrar'],
+ ['bleed5',5,'Sangramento intenso','Escorre, encharca o absorvente ou tem coágulos.','sangramento intenso'],
+ ['cord',5,'Cordão saindo pela vagina','Não empurre o cordão. Fique de joelhos, com o peito no chão e o quadril alto, até o socorro orientar.','cordão visível'],
+ ['faint',5,'Convulsão, desmaio, falta de ar ou dor forte no peito','','convulsão, desmaio, falta de ar ou dor no peito'],
+ ['water',4,'A bolsa rompeu ou pode ter rompido','Anote a hora e a cor. Avise se for verde, amarelo, marrom ou com sangue.','bolsa rompida ou suspeita'],
+ ['bleed',4,'Sangramento vaginal','Muco com um pouco de sangue pode ser o tampão. Na dúvida, vá ao hospital.','sangramento vaginal'],
+ ['move',4,'Bebê mexendo menos ou sem mexer','','bebê mexendo menos'],
+ ['head',4,'Dor de cabeça forte, visão alterada ou inchaço repentino','','dor de cabeça forte, visão alterada ou inchaço repentino'],
+ ['bp',4,'Pressão de 14 por 9 ou mais','','pressão de 14 por 9 ou mais'],
+ ['belly',4,'Dor forte que não alivia entre as contrações','Inclui dor na boca do estômago.','dor que não alivia entre as contrações'],
+ ['fever',4,'Febre de 37,8 °C ou mais','','febre'],
+ ['pre',4,'Contrações antes de 37 semanas','','contrações antes de 37 semanas']];
+
+const pad=n=>String(n).padStart(2,'0');
+const ms=x=>{const t=Math.max(0,Math.round(x/1e3));return Math.floor(t/60)+':'+pad(t%60)};
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const ago=x=>{const m=Math.floor(x/MIN);return m<1?'menos de 1 min':m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const median=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+const weeks=()=>{if(!S.plan.due)return null;const [y,m,d]=S.plan.due.split('-').map(Number),n=new Date();
+  const left=Math.round((Date.UTC(y,m-1,d)-Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);const t=280-left;return t<0||t>310?null:{w:Math.floor(t/7),d:t%7}};
+
+// Sessão atual: registros sem pausa maior que 6 h
+function session(now){const l=[...S.list].sort((a,b)=>a.s-b.s);if(!l.length||now-l.at(-1).s>6*HOUR)return[];
+  let i=l.length-1;while(i>0&&l[i].s-l[i-1].s<=6*HOUR)i--;return l.slice(i)}
+const gaps=l=>l.slice(1).map((c,i)=>c.gap?null:c.s-l[i].s).filter(x=>x!==null);
+// Mediana: um toque esquecido não pode esconder o aviso. Com só 4 ou 5 contrações, todos os intervalos precisam estar perto do limite
+function meets(l,int,dur,win){
+  let i=l.length-1;const end=l.at(-1).s+(l.at(-1).d||0);
+  while(i>0&&(end-l[i].s<win*MIN||l.length-i<4)){if(l[i].s-l[i-1].s>20*MIN)return false;i--}
+  if(end-l[i].s<win*MIN)return false;
+  const w=l.slice(i),g=median(gaps(w)),d=median(w.map(c=>c.d).filter(Boolean));
+  return w.length>=4&&g!==null&&g<=int*MIN&&(w.length>5||Math.max(...gaps(w))<=int*1.25*MIN)&&(d===null||d>=dur*1e3)}
+function rhythm(now){const l=session(now),r=l.filter(c=>now-c.s<=HOUR).slice(-6),g=gaps(r).slice(-5),d=r.map(c=>c.d).filter(Boolean).slice(-5);
+  let v=null;if(g.length>=3){v=0;for(let i=1;i<g.length;i++)v=Math.max(v,Math.abs(g[i]-g[i-1]))}
+  return{l,int:g.length>=2?median(g):null,dur:mean(d),v,n:l.filter(c=>now-c.s<=HOUR).length}}
+// Situação única: em casa, a caminho ou no hospital. Todas as telas leem daqui
+const logK=k=>S.info.log.filter(e=>e.k===k).sort((a,b)=>a.t-b.t);
+const born=()=>logK('born').at(-1),wayE=()=>logK('way').at(-1),isCes=()=>!!wayE()&&wayE().v[0]==='Cesárea'||born()?.how==='Cesárea';
+const moves=()=>{const o=[];for(const e of S.info.log){if(e.k==='go'||e.k==='arr')o.push([e.t,e.k]);else if(e.k==='left'||e.k==='alta')o.push([e.t,'left']);else if(e.k==='dec'&&e.v.some(v=>v==='Internar'||v==='Observar'))o.push([e.t,'arr'])}
+  for(const e of S.info.ex)if(e.go)o.push([e.t,e.go==='home'?'left':'arr']);return o.sort((a,b)=>a[0]-b[0])};
+const place=now=>{const m=moves().filter(x=>x[0]<=now).at(-1);return!m||m[1]==='left'?'casa':m[1]==='arr'?'hosp':now-m[0]<6*HOUR?'ida':'casa'};
+const moveT=k=>{let t=0;for(const m of moves())if(m[1]===k)t=m[0];return t};
+// Chegada da internação atual: a primeira depois da última saída
+const arrT=()=>{const l=moveT('left');return(moves().find(m=>m[1]==='arr'&&m[0]>=l)||[0])[0]};
+const inH=now=>place(now)==='hosp';
+// Depois de voltar para casa ou do nascimento, os avisos recomeçam do zero: a equipe já viu o que veio antes
+const cutT=()=>Math.max(moveT('left'),born()?.t||0);
+const act=now=>{const t=cutT();return session(now).filter(c=>c.s>t)};
+const sigs=()=>{const t=cutT();return SIGNS.filter(s=>S.signs[s[0]]>t)};
+const sigT=s=>s[0]==='water'&&S.info.water||S.signs[s[0]];
+const cms=()=>[...S.info.ex.filter(x=>x.cm!=null).map(x=>({t:x.t,cm:x.cm})),...logK('cm').filter(e=>!isNaN(e.v[0])).map(e=>({t:e.t,cm:+e.v[0]}))].sort((a,b)=>a.t-b.t);
+const lastX=()=>cms().at(-1);
+const lastE=()=>[...S.info.ex].sort((a,b)=>b.t-a.t)[0];
+// Prazo em horas que o hospital deu para voltar
+const dueT=()=>{const e=lastE();return e&&e.go==='home'&&e.rh&&e.t>=moveT('arr')?e.t+e.rh*HOUR:0};
+const isDue=now=>{const t=dueT();return t>0&&now>=t&&now-t<24*HOUR};
+const exL=now=>{if(inH(now))return 0;if(isDue(now))return 3;const x=lastX();return!x||now-x.t>24*HOUR?0:x.cm>=5?3:x.cm===4&&x.t>moveT('left')?2:0};
+const since=()=>{const a=S.info.per.map(e=>e.t);if(S.info.t0)a.push(S.info.t0);return a.length?Math.min(...a):0};
+const rated=now=>act(now).filter(c=>now-c.s<=HOUR&&lvl(c)).slice(-3),nLv=(now,n)=>rated(now).filter(c=>lvl(c)>=n).length;
+const strong=now=>nLv(now,5)>=2;
+const longH=now=>{const t=since()&&Math.max(since(),cutT()),h=t?(now-t)/HOUR:0;return h>=12&&h<72&&(h<24||session(now).length>0)&&place(now)==='casa'?Math.floor(h):0};
+// Motivos de ligar que não dependem do ritmo. NHS: 6 ou mais em 10 min, ou alguma acima de 2 min
+function urg(now){const o=[],l=act(now).filter(c=>now-c.s<=HOUR&&(!c.d||c.d>=1e4));
+  for(let i=l.length-1;i>=5;i--)if(l[i].s-l[i-5].s<=10*MIN){o.push({k:'many',t:l[i].s,x:'6 ou mais contrações em 10 minutos'});break}
+  const g=l.filter(c=>c.d>2*MIN).at(-1);
+  if(S.run&&longOff&&now-S.run>2*MIN)o.push({k:'long',t:S.run+2*MIN,x:'Contração com mais de 2 minutos, ainda acontecendo'});
+  else if(g)o.push({k:'long',t:g.s+g.d,x:`Contração de ${ms(g.d)} às ${hm(g.s)}, acima de 2 minutos`});
+  if(S.cope&&now-S.cope<6*HOUR)o.push({k:'cope',t:S.cope,x:'Não está aguentando em casa'});
+  return o}
+const base=now=>{const L=rLevel(now);if(born())return L>3?L:0;return L>3?L:Math.max(L,exL(now))};
+const level=now=>{const L=base(now);if(born())return L;return L<2&&(strong(now)||longH(now)||urg(now).length)?2:L};
+const ciE=()=>{const p=S.plan;return +p.births>0&&!p.ok?Math.max(p.ci,8):p.ci};
+function rLevel(now){
+  const on=sigs();if(on.some(s=>s[1]===5))return 5;if(on.length)return 4;
+  const l=act(now),p=S.plan,w=weeks();let L=l.length>=4?1:0;
+  // Percorre a sessão: aviso atingido não some se o ritmo oscilar depois
+  for(let k=4;k<=l.length&&L<3;k++){const x=l.slice(0,k);if(meets(x,p.gi,p.gd,p.gw))L=3;else if(L<2&&meets(x,ciE(),p.cd,p.cw))L=2}
+  if(L<2&&w&&w.w<37&&l.filter(c=>now-c.s<=HOUR).length>=3)L=2;
+  return L}
+
+// Posição na barra: só o ritmo. Usa a mediana, então um toque isolado não muda a cor.
+// Verde: acima do dobro do intervalo do plano (1,5 vez para quem já teve parto). Amarelo: até isso. Vermelho: aviso de ligar ou ir.
+function held(l,int,dur){let best=0;const e=l.at(-1);
+  for(let i=l.length-2;i>=0;i--){if(l[i+1].s-l[i].s>20*MIN)break;const w=l.slice(i),g=median(gaps(w)),d=median(w.map(c=>c.d).filter(Boolean));
+    if(w.length>=3&&g!==null&&g<=int*MIN&&(d===null||d>=dur*1e3))best=e.s+(e.d||0)-l[i].s}
+  return best/MIN}
+function zone(now,L){const l=act(now),p=S.plan,w=weeks(),g=median(gaps(l).slice(-5));
+  if(L===3)return{z:'r',pos:94};if(L===2)return{z:'r',pos:78};
+  const pre=w&&w.w<37&&l.length>0;
+  if(!pre&&(l.length<4||g===null))return{z:'0'};
+  if(!pre&&now-l.at(-1).s>HOUR)return{z:'0',old:1};
+  if(pre)return{z:'y',pos:50,pre:1};
+  const c1=x=>Math.max(0,Math.min(1,x)),ci=ciE()*MIN,Y=ciE()>p.ci?ci*1.5:ci*2,x=g>Y?.5*c1(1-(g-Y)/(Y/2)):.5+.5*c1((Y-g)/(Y-ci)),h=Math.min(1,held(l,ciE(),p.cd)/p.cw);
+  return x<.5&&nLv(now,4)>=2?{z:'y',pos:44,g}:x<.5?{z:'g',pos:3+x*56,g}:{z:'y',pos:37+(x-.5)*28+h*13,g,h:Math.floor(h*p.cw)}}
+const ZN=['Continue','Prepare-se','Vá'];
+const bar=q=>{const k='gyr'.indexOf(q.z);return`<div class="bar${k<0?' off':''}" role="img" aria-label="${k<0?'Ainda sem indicação':'Indicação atual: '+ZN[k]}"><div><i></i><i></i><i></i>${k<0?'':`<u style="left:${Math.round(q.pos)}%"></u>`}</div><p>${ZN.map((t,i)=>`<span${i===k?' class="at"':''}>${t}</span>`).join('')}</p></div>`};
+
+// Quanto falta: registros, tempo mantido no ritmo ou o intervalo que leva a ligar
+function wait(now){const l=act(now),p=S.plan,ci=ciE(),n=l.length;if(!n||now-l.at(-1).s>HOUR)return'';
+  const row=(a,b,v)=>`<div class="wait"><p><span>${a}</span><b>${b}</b></p>${v==null?'':`<div><i style="width:${Math.round(Math.min(1,v)*100)}%"></i></div>`}</div>`;
+  if(n<4)return row('Registros para a indicação',`${n} de 4`,n/4);
+  const h=held(l,ci,p.cd),e=l.at(-1),z=(now-e.s-(e.d||0))/MIN,g=median(gaps(l).slice(-5));
+  if(h>0&&z<ci*1.5&&g<=ci*MIN){const v=h+Math.max(0,z),left=Math.ceil(p.cw-v);return row(`No ritmo de ir há ${Math.floor(Math.min(v,p.cw))} min`,left>0?`Faltam ${left} min`:'Marque a próxima',v/p.cw)}
+  return row('Pelo ritmo, vá com',`${String(ci).replace('.',',')} min ou menos`)}
+const waNum=v=>{const d=v.replace(/\D/g,'');return !v.trim().startsWith('+')&&(d.length===10||d.length===11)?'55'+d:d};
+const tx=x=>{const s=Math.round(x/1e3),m=Math.floor(s/60);return m?m+' min'+(s%60?' '+s%60+' s':''):s+' s'};
+const kg=n=>n?`${String(n).replace(/\B(?=(\d{3})+$)/,'.')} g`:'';
+const low=t=>t.charAt(0).toLowerCase()+t.slice(1);
+const wayTxt=()=>{const e=wayE(),b=born();return b?.how||(e?valTxt(e):'')};
+const bornTxt=b=>[when(b.t),b.w&&kg(b.w),b.l&&b.l+' cm'].filter(Boolean).join(', ');
+const sitTxt=now=>{const p=place(now);return p==='hosp'?`No hospital desde ${when(arrT())}`:p==='ida'?`A caminho do hospital desde ${when(moveT('go'))}`:'Em casa'};
+// Fonte única: Resumo, WhatsApp e Copiar resumo usam os mesmos dados
+function facts(now){const rt=rhythm(now),l=rt.l,p=S.plan,w=weeks(),f=S.info,b=born(),x=lastX(),ph=phases(now),c=l.at(-1),g=[];
+  const add=(t,k,rows,none)=>{rows=rows.filter(r=>r[1]);if(rows.length||none)g.push({t,k,rows,none})};
+  add('Agora','now',[['Situação',sitTxt(now)],['Bebê nasceu',b&&bornTxt(b)],['Tipo de parto',wayTxt()],['Fase',ph.cur!=null&&!b&&ph.name+(ph.t?`, há ${ago(now-ph.t)}`:'')],['Dilatação',!b&&x&&`${x.cm} cm, ${when(x.t)}`]]);
+  if(!b)add('Contrações','ct',[['Vêm a cada',rt.int&&tx(rt.int)],['Duram',rt.dur&&tx(rt.dur)],['Na última hora',l.length&&String(rt.n)],['Ritmo',rt.v===null?'':rt.v<=MIN?'Regular':'Irregular'],['Última às',c&&hm(c.s)],['Força da última',c&&lvl(c)&&LV[lvl(c)-1][0]],['Marcando desde',l.length&&hm(l[0].s)]],'Nenhuma contração registrada nesta série.');
+  add('Sinais de alerta','sg',[...sigs().map(s=>[s[2],when(sigT(s))]),...(b?[]:urg(now).map(u=>[u.x,hm(u.t)]))],'Nenhum marcado no app.');
+  add('Gestação','ge',[['Semanas',w&&!b&&`${w.w}${w.d?' e '+w.d+(w.d>1?' dias':' dia'):''}`],['Partos anteriores',p.births&&{0:'Nenhum',1:'1',2:'2 ou mais'}[p.births]],['Idade',f.age&&f.age+' anos'],['Saúde',p.risk],['Bebê, segundo a equipe',[f.baby,f.w&&!b?'cerca de '+kg(f.w):'',f.l&&!b?f.l+' cm':''].filter(Boolean).join(', ')]]);
+  const d=ph.steps.filter(s=>s.a&&s.b).map(s=>[s.n,ago(s.b-s.a)]);add('Quanto durou cada fase','du',d);
+  add('Diário','di',story().filter(e=>e.k!=='rel').map(e=>[when(e.t),e.h+(e.s?`. ${e.s}`:'')]));
+  const pv=pp(),pk=k=>PALL.filter(i=>pv[i[0]]===k).map(i=>low(i[1])).join(', ');add('Plano de parto','pp',[['Quero',pk('s')],['Conversar antes',pk('c')],['Não quero',pk('n')],['Observações',S.info.ppn]]);
+  add('Plano','pl',[['Hospital',p.place],['Distância',p.trip&&p.trip+' min'],['Orientação',p.note]]);
+  return g}
+const factTxt=g=>[g.t+':',...(g.rows.length?g.rows.map(r=>`- ${r[0]}: ${r[1]}`):['- '+g.none])].join('\n');
+const waMsg=hist=>{const now=Date.now(),p=place(now),b=born(),pl=(S.plan.place||'').trim(),em=pl?` (${pl})`:'',ses=session(now),o=[];
+  if(demo)o.push('TESTE, dados de exemplo.');
+  o.push(b?`Olá! O bebê nasceu: ${bornTxt(b)}.`:p==='hosp'?`Olá! Já estou no hospital${em}, desde ${when(arrT())}.`:p==='ida'?`Olá! Estou a caminho do hospital${em}, saí às ${hm(moveT('go'))}.`:level(now)>=2?`Olá! Estou indo para o hospital${em}.`:'Olá! Estou acompanhando as contrações e quero avisar você.');
+  for(const g of facts(now)){if(g.k==='pl'||g.k==='pp'||g.k==='di'&&!hist||g.k==='du'&&!hist)continue;let q=g;if(g.k==='now'){q={...g,rows:g.rows.filter(r=>r[0]!=='Situação'&&r[0]!=='Bebê nasceu')};if(!q.rows.length)continue}if(g.k==='di')q={...g,rows:g.rows.slice(-20)};if(g.k==='ct'&&!g.rows.length)continue;o.push(factTxt(q))}
+  const l=ses.slice(-12);
+  if(hist&&l.length&&!b)o.push([`Últimas ${l.length} contrações (início, duração, intervalo, força):`,...l.map((c,i)=>{const prev=ses[ses.length-l.length+i-1];
+    return[hm(c.s),c.d?tx(c.d):'sem fim',prev&&!c.gap?tx(c.s-prev.s):'-',lvl(c)?low(LV[lvl(c)-1][0]):'-'].join(' | ')})].join('\n'));
+  return o.join('\n\n')};
+let withHist=true;
+const waHref=(t,hist)=>`https://wa.me/${waNum(t)}?text=${encodeURIComponent(waMsg(hist))}`;
+const waBox=(t,txt,cls)=>`<div class="ctt"><a class="btn ${cls}" target="_blank" rel="noopener" data-t="${esc(t)}" href="${waHref(t,withHist)}">${txt}</a><label class="ck"><input type="checkbox" data-hist${withHist?' checked':''}><span>Enviar o histórico junto</span></label></div>`;
+const callB=()=>{const t=(S.plan.tel||S.plan.tel2||'').trim();return t?`<a class="btn" target="_blank" rel="noopener" data-call="${esc(t)}" href="tel:${esc(t.replace(/[^\d+]/g,''))}">Ligar ${esc(t)}</a>`:''};
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-call]');if(!a)return;navigator.clipboard?.writeText(a.dataset.call).then(()=>toast('Número copiado. Se a ligação não abrir, cole no telefone.'),()=>{})});
+const tlA=(k,n,at)=>`<a class="tl" ${at}>${sv(K[k][0])}<span>${n}</span></a>`;
+const reach=(s)=>{const a=(S.plan.tel||'').trim(),b=(S.plan.tel2||'').trim(),c=a||b,o=[];if(a)o.push(tlA('wa','WhatsApp',`target="_blank" rel="noopener" href="${waHref(a,true)}"`));if(b)o.push(tlA('wa','Acompanhante',`target="_blank" rel="noopener" href="${waHref(b,false)}"`));if(c)o.push(tlA('tel','Ligar',`target="_blank" rel="noopener" data-call="${esc(c)}" href="tel:${esc(c.replace(/[^\d+]/g,''))}"`));if(s)o.push(tlA('al','192','href="tel:192"'));return o.length?`<div class="tg" style="grid-template-columns:repeat(${o.length},1fr)">${o.join('')}</div>`:''};
+const phone=(call=true)=>{const a=(S.plan.tel||'').trim(),b=(S.plan.tel2||'').trim();
+  return(a?waBox(a,'Avisar no WhatsApp','main'):'')+(b?(a?`<a class="btn tint wide" target="_blank" rel="noopener" href="${waHref(b,false)}">Avisar acompanhante</a>`:waBox(b,'Avisar acompanhante','main')):'')+(call&&callB()?callB().replace('class="btn"','class="btn wide"'):'')};
+// Quem envia "estou indo" fica marcado a caminho, sem outro toque
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="https://wa.me"]');if(!a||demo||born()||place(Date.now())!=='casa'||level(Date.now())<2)return;setTimeout(()=>{if(place(Date.now())==='casa')mark('go')},600)});
+document.addEventListener('change',e=>{if(!('hist'in e.target.dataset))return;withHist=e.target.checked;const a=e.target.closest('.ctt').querySelector('a');a.href=waHref(a.dataset.t,withHist)});
+let last='';
+const IC={0:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',2:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/>',3:'<path d="M4 16v-4l2-6h12l2 6v4zM4 12h16M6 16v3M18 16v3"/>',4:'<path d="M12 3 2.5 20h19zM12 10v4M12 17v.1"/>',9:'<path d="m5 12 5 5 9-10"/>'};
+const icon=k=>`<span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg></span>`;
+let aberto=false,minIda=0;
+function mark(k){const e={id:uid(),t:Date.now(),k},c=S.cope;S.info.log.push(e);if(k==='go')minIda=e.t;if(k==='arr')S.cope=null;commit();scrollTo(0,0);
+  toast({go:'Marcado: a caminho do hospital',arr:'Chegada marcada. Avisos de ir desligados'}[k],'Desfazer',()=>{S.info.log=S.info.log.filter(x=>x!==e&&x.id!==e.id);S.cope=c;commit()})}
+function status(){
+  const now=Date.now(),pl=place(now),nb=born(),R=rLevel(now),L=level(now),w=weeks(),p=S.plan,on=sigs(),x=lastX(),due=isDue(now),str=strong(now),lh=longH(now),ur=nb?[]:urg(now),r=rhythm(now),pre=w&&w.w<37,q=zone(now,L);
+  const seen=Math.max(S.seen?.t||0,pl==='ida'?moveT('go'):0),novo=pl==='casa'?on:on.filter(s=>S.signs[s[0]]>seen),n5=novo.some(s=>s[1]===5),names=a=>a.map(s=>s[4]).join('; ');
+  const urN=ur.filter(u=>u.k!=='cope'&&(u.k==='many'?!S.seen?.many:u.t>seen));
+  const note=(p.place||p.note?`<p>${esc([p.place,p.note].filter(Boolean).join('. '))}</p>`:''),acts=`<button class="btn main big" data-ev="go">Estou indo</button>${reach(1)}`,s192='<a class="btn main" href="tel:192">Ligar 192</a>';
+  let z='0',h,lv=1,ic=9,thin=false,ida=false;
+  // Motivos, do mais sério para o menos
+  const why=[];
+  if(due)why.push(`Na visita de ${when(lastE().t)}, orientaram voltar depois de ${lastE().rh} h`);
+  if(x&&now-x.t<=24*HOUR&&(x.cm>4||x.cm===4&&x.t>moveT('left')))why.push(x.cm>4?`${x.cm} cm no exame de ${when(x.t)}: já é a fase de estar no local do parto`:`4 cm no exame de ${when(x.t)}, no limite da fase ativa`);
+  if(R===2||R===3)why.push(pre&&R===2?'Contrações repetidas antes de 37 semanas':`Contrações ${r.int?`a cada ${ms(r.int)}`:'próximas'}${r.dur?`, de ${ms(r.dur)}`:''}, no limite do seu plano`);
+  for(const u of ur)why.push(u.x);
+  if(str)why.push(`Dor muito forte em ${nLv(now,5)} das últimas ${rated(now).length}`);
+  if(lh)why.push(`${lh} horas de contrações`);
+  const list=why.length?`<ul>${why.map(t=>`<li>${t}</li>`).join('')}</ul>`:'',conf=(R===2||R===3)&&!pre&&!p.ok?'<p class="small">O limite do plano ainda não foi confirmado com o profissional.</p>':'';
+  const care='<p class="soft">A cor não garante que está tudo bem. Na dúvida ou com sinal de alerta, vá ao hospital.</p>',warn=saveOk?'':'<p><b>Este navegador não está salvando os dados. Anote também no papel.</b></p>';
+  const topics=nb?`<div class="tg t3">${tile('mom','Mãe','data-hk="mom" data-hid=""')}${tile('bb','Bebê','data-hk="bb" data-hid=""')}${tile('add','Mais','data-dia')}</div>`:`<div class="tg">${Object.entries(TP).filter(x=>!x[1].hid).map(([k,v])=>tile(k,k==='way'?'Parto':v.n,`data-hk="${k}" data-hid=""`)).join('')}${tile('born','Nasceu','data-hk="born" data-hid=""')}</div>`;
+  const bnf=nb?`<div class="bn">${sv(K.born[0])}<b>${hm(nb.t)}</b><span class="soft">${new Date(nb.t).toLocaleDateString('pt-BR',{day:'numeric',month:'long'})}</span></div>${nb.w||nb.l||nb.how?`<div class="fx">${[[nb.w&&kg(nb.w),'peso'],[nb.l&&nb.l+' cm','tamanho'],[nb.how,'parto']].filter(x=>x[0]).map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('')}</div>`:''}`:'';
+  if(pl==='hosp'){
+    if(novo.length||urN.length){lv=5;ic=2;z=n5?'x':'r';h=`<h3>Chame a equipe agora</h3>${novo.length?`<p>Sinal marcado: ${names(novo)}.</p>`:''}${urN.length?`<ul>${urN.map(u=>`<li>${u.x}</li>`).join('')}</ul>`:''}<div class="row"><button class="btn main" data-seen>Já avisei a equipe</button></div>`}
+    else if(nb)h=`<h3>O bebê nasceu</h3>${bnf}${topics}<p class="soft">Algo mudou com você ou com o bebê? Chame a equipe.</p><button class="btn" data-hk="alta" data-hid="">Tivemos alta</button>`;
+    else h=now-arrT()>24*HOUR?`<h3>Ainda está no hospital?</h3><p class="soft">Desde ${when(arrT())}. Os avisos de ir estão desligados.</p>${topics}<button class="btn" data-out>Saí do hospital</button>`
+      :`<h3>O que a equipe disse?</h3>${topics}<div class="row" style="justify-content:space-between;align-items:center"><span class="soft">No hospital desde ${hm(arrT())}</span><button class="btn link" data-out>Saí do hospital</button></div>`}
+  else if(pl==='ida'&&!novo.length){ida=true;const t=moveT('go');h=`<h3>A caminho do hospital desde ${hm(t)}</h3>${note}<button class="btn main big" data-ev="arr">Cheguei</button>${reach(1)}<button class="btn link" data-unack>Marquei sem querer</button>`}
+  else if(n5){lv=5;ic=2;z='x';h=`<h3>Ligue 192 agora</h3><p>Sinal marcado: ${names(novo.filter(s=>s[1]===5))}.</p>${S.signs.push&&!nb?'<p>Deixe o corpo conduzir. Não prenda e não force.</p>':''}${S.signs.cord&&!nb?'<p>Não empurre o cordão. Joelhos e peito no chão, quadril alto, até o socorro orientar.</p>':''}<div class="row">${s192}${pl==='ida'?'<button class="btn" data-seen>Já liguei</button>':'<button class="btn" data-ev="go">Estou indo para o hospital</button>'}</div>`}
+  else if(pl==='ida'){lv=4;ic=4;z='r';h=`<h3>Siga direto para o hospital</h3><p>Sinal marcado: ${names(novo)}. Conte à equipe ao chegar. Se piorar, ligue 192.</p><div class="row">${s192}<button class="btn" data-seen>Entendi</button></div>`}
+  else if(L===4){lv=4;ic=4;z='r';h=`<h3>Vá para o hospital agora</h3><p>Sinal marcado: ${names(on)}. Sem transporte, ligue 192.</p>${note}${acts}`}
+  else if(nb)h=`<h3>${logK('alta').length?'Em casa com o bebê':'O bebê nasceu'}</h3>${bnf}${topics}<p class="soft">Sangramento forte, febre, dor de cabeça forte ou falta de ar: vá ao hospital.</p>`;
+  else if(L===3){lv=3;ic=3;z='r';h=`<h3>${due&&R<3&&!(x&&x.cm>4)?'Volte agora para o hospital':'Vá agora para o hospital'}</h3>${list}<p>Sem transporte, ligue 192.</p>${conf}${note}${acts}`}
+  else if(L===2){lv=2;ic=3;z='r';h=`<h3>Vá para o hospital</h3>${list}<p>Leve documentos e bolsa. Sem transporte, ligue 192.</p>${conf}${note}${acts}`}
+  else if(q.pre){lv=L;ic=0;z=q.z;h=`<h3>Contração antes de 37 semanas</h3><p>Se repetir ou vier com dor, pressão ou líquido, vá para o hospital. Não espere o app avisar.</p><div class="row">${phone()}</div>`}
+  else{lv=L;ic=0;z=S.run?'0':q.z;thin=true;
+    if(S.run)h='<h3>Respire devagar</h3><p class="soft">Toque em Parou quando a contração passar.</p>';
+    else if(q.old)h=`<h3>Sem registro há ${ago(now-session(now).at(-1).s)}</h3><p class="soft">Se as contrações continuam, volte a marcar. Na dúvida, vá ao hospital.</p>`;
+    else if(q.z==='g')h=`<h3>Continue marcando</h3><p>Contrações ainda espaçadas, a cada ${ms(q.g)}.</p>${care}`;
+    else if(q.z==='y')h=`<h3>Prepare-se para ir</h3><p>${nLv(now,4)>=2?`Dor forte em ${nLv(now,4)} das últimas ${rated(now).length}. `:''}Contrações a cada ${ms(q.g)}. Deixe bolsa, documentos e transporte prontos.</p>${care}`;
+    else h=`<h3>${S.list.length?'Continue marcando':'Marque a primeira contração'}</h3><p class="soft">Com 4 registros, o app mostra o que fazer. Se algo preocupar, vá ao hospital sem esperar.</p>`}
+  h=h.replace(/<h3>.*?<\/h3>/,m=>`<div class="hd">${icon(ic)}${m}</div><div class="bd">`)+'</div>'+(thin||q.pre&&lv<2&&pl==='casa'&&!nb?(S.run&&thin?'':bar(q)+wait(now)):'');
+  const fino=thin&&!aberto,up=a=>`<button class="mini" ${a} aria-expanded="true" aria-label="Minimizar"><i class="chev up"></i></button>`;
+  if(thin)h=aberto?h+up('data-tog'):'<button class="bartap" data-tog aria-expanded="false" aria-label="Ver detalhes">'+bar(q)+'<i class="chev"></i></button>';
+  if(ida)h=minIda===moveT('go')?`<button class="bartap" data-min aria-expanded="false"><span class="mline">✓ A caminho do hospital desde ${hm(moveT('go'))}</span><i class="chev"></i></button><button class="btn main big" data-ev="arr">Cheguei</button>`:h+up('data-min');
+  h=warn+h;
+  if(h!==last){last=h;$('status').dataset.l=lv;$('status').dataset.thin=fino?1:0;$('status').dataset.z=fino?q.z:z;$('status').innerHTML=h}
+  if((S.plan.tel||'').trim())$('phone').hidden=true;$('first').hidden=demo||!!S.plan.births||!S.list.length||L>2||pl!=='casa'||!!nb;
+  const tq=[];if(pl!=='hosp'||!nb)tq.push(tile('al','Alerta','data-v="sinais"'));if(pl==='casa'&&!nb){tq.push(tile('cope','<span id="cope-l">'+(S.cope&&now-S.cope<6*HOUR?'Desmarcar':'Não aguento')+'</span>','data-cope'));if(L<2)tq.push(tile('go','Estou indo','data-ev="go" id="go-on"'));tq.push(tile('arr','Já cheguei','data-ev="arr"'))}
+  const qh=tq.join('');$('quick').style.order=$('intro').hidden?0:3;if($('quick').dataset.h!==qh){$('quick').dataset.h=qh;$('quick').innerHTML=qh;$('quick').style.gridTemplateColumns=`repeat(${tq.length||1},1fr)`}}
+$('q-form').onsubmit=e=>{e.preventDefault();const v=$('q-tel').value.trim();if(v.replace(/\D/g,'').length<8){toast('Confira o número com DDD');return}$('q-tel').blur();S.plan.tel=v;plan();commit();toast('Telefone salvo')};
+function nums(){
+  const now=Date.now(),l=S.list.filter(c=>c.s<=now&&now-c.s<=HOUR);
+  $('tl').innerHTML=l.length?'<u><span>1 min</span></u>'+l.sort((a,b)=>a.s-b.s).map(c=>`<i class="${c.d?'':'est'}" style="left:${(100-(now-c.s)/HOUR*100)*.97+1}%;height:${Math.min(100,(c.d||4e4)/9e4*100)}%"></i>`).join(''):'<p class="soft small" style="padding-top:30px">Cada contração vira uma barra. Quanto mais alta, mais longa.</p>'}
+let litN=-1;
+$('ticks').innerHTML=Array.from({length:60},(_,i)=>`<line x1="100" x2="100" y1="${i%15?6:3}" y2="13" transform="rotate(${i*6} 100 100)"${i%15?'':' class="q"'}/>`).join('');
+const lit=n=>{if(n===litN)return;litN=n;[...$('ticks').children].forEach((x,i)=>x.classList.toggle('lit',i<n))};
+function tick(){const now=Date.now(),b=$('go');
+  document.documentElement.classList.toggle('contra',!!S.run);
+  b.classList.toggle('on',!!S.run);document.querySelector('.live').classList.toggle('on',!!S.run);
+  $('go-t').textContent=S.run?'Parou':'Começou';$('go-i').setAttribute('d',S.run?'M7 7h10v10H7z':'M8 5v14l11-7z');
+  const c=lastC(),n=now-(c?c.s+(c.d||0):0);let t='0:00',u='pronto';
+  if(S.run){const e=now-S.run;t=ms(e);u='duração desta contração';lit(Math.floor(e/1e3))}
+  else{lit(0);if(c&&n<6*HOUR){t=n<HOUR?ms(n):ago(n);u='desde a última'}}
+  $('now-t').textContent=t;$('now-t').classList.toggle('lg',t.length>5);$('now-s').textContent=u;
+  if($('vt-now'))$('vt-now').textContent=t;
+  $('long').hidden=!(S.run&&now-S.run>2*MIN&&!longOff)}
+const lastC=()=>S.list.reduce((a,c)=>!a||c.s>a.s?c:a,null);
+let feelId=null;
+function feel(){const falta=session(Date.now()).filter(c=>!lvl(c)),c=falta.at(-1);$('feel').hidden=!!S.run||!c;if($('feel').hidden)return;feelId=c.id;
+  $('feel-t').textContent=`Como foi a das ${hm(c.s)}?`+(falta.length>1?` Faltam ${falta.length}`:'');$('lvs').innerHTML=lvB('lv',lvl(c));$('lv-d').textContent=lvD(lvl(c))}
+const CH='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+function line(){const l=session(Date.now()),n=l.length;$('all').hidden=n<=6;
+  let o='';
+  for(let i=n-1;i>=Math.max(0,n-6);i--){const c=l[i],p=l[i-1],iv=!p?'':c.gap?'faltou uma':ms(c.s-p.s);
+    o+=`<li><button data-edit="${c.id}" aria-label="Contração das ${hm(c.s)}, duração ${c.d?ms(c.d):'sem fim'}${iv?', intervalo '+iv:''}, ${lvl(c)?LV[lvl(c)-1][0]:'sem intensidade'}. Corrigir"><span class="hr">${hm(c.s)}</span><b>${c.d?ms(c.d):'—'}</b><span class="iv">${lvl(c)?lvI(lvl(c)):'<em>marcar</em>'}</span></button>${iv&&i>Math.max(0,n-6)?`<span class="entre">intervalo ${iv}</span>`:''}</li>`}
+  $('vt').innerHTML=o?'<ol class="fio">'+o+'</ol>':''}
+function hist(){$('chart').hidden=!S.list.some(c=>Date.now()-c.s<=HOUR);const l=[...S.list].sort((a,b)=>a.s-b.s);let day='',o='';
+  for(let i=l.length-1;i>=0;i--){const c=l[i],d=ymd(c.s);
+    if(d!==day){if(day)o+='</ul>';day=d;o+=`<p class="day">${new Date(c.s).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p><ul class="list h card">`}
+    const g=i&&!c.gap&&c.s-l[i-1].s<6*HOUR?ms(c.s-l[i-1].s)+' após a anterior':c.gap?'Falta uma antes desta':'Início da série';
+    const v=lvl(c),x=v?LV[v-1][0]:c.talk!=null&&c.lv==null?TALK[c.talk]:'';
+    o+=`<li><button data-edit="${c.id}"><b>${hm(c.s)}</b><span>${g}<br><span class="small ${x?'soft':'todo'}">${v?lvI(v)+' ':''}${x||'Marcar intensidade'}</span></span><span class="d"><b>${c.d?ms(c.d):'sem fim'}</b><i><i style="width:${Math.min(100,(c.d||0)/900)}%"></i></i></span></button></li>`}
+  $('hist').innerHTML=o?o+'</ul><p class="small soft" style="padding-top:10px">Toque em uma contração para corrigir ou apagar.</p>':'<div class="panel"><h3>Nenhuma contração registrada</h3><p class="soft">Elas aparecem aqui assim que você marcar o início e o fim na tela Contar.</p></div>'}
+const SH={water:'Veja a hora e a cor',bleed:'Muco com pouco sangue pode ser o tampão',bleed5:'Escorre ou tem coágulos',belly:'Também na boca do estômago'};
+function signs(){for(const L of [4,5])$('s'+L).innerHTML=SIGNS.filter(s=>s[1]===L).map(s=>{const t=S.signs[s[0]];return`<button class="sgn" data-sign="${s[0]}" aria-pressed="${!!t}">${sv(SI[s[0]])}<span>${s[2]}${t?`<small>${s[0]==='water'&&S.info.water?'Aconteceu':'Marcado'} ${when(sigT(s))}</small>`:SH[s[0]]?`<small>${SH[s[0]]}</small>`:''}</span></button>`}).join('')}
+const FIELDS=['place','tel','tel2','trip','due','births','risk','ci','cd','cw','gi','gd','gw','note'];
+const INFO=['age','baby','w','l'];
+function plan(){for(const f of FIELDS)$(f).value=S.plan[f]??'';for(const f of INFO)$('i-'+f).value=S.info[f]??'';$('ok').checked=!!S.plan.ok;planInfo()}
+const acs=()=>{const p=S.plan,i=S.info,w=weeks(),j=(a,d)=>a.filter(Boolean).join(', ')||d;$('ac-1').textContent=j([p.place,p.tel,p.trip&&p.trip+' min'],'Toque para preencher');$('ac-2').textContent=j([w&&w.w+' semanas',p.births&&{0:'primeiro parto',1:'1 parto antes',2:'2 ou mais partos'}[p.births],i.age&&i.age+' anos'],'Toque para preencher');$('ac-3').textContent=j([i.w&&kg(i.w),i.l&&i.l+' cm',i.baby],'Toque para preencher');$('ac-4').textContent=`Ir com ondas a cada ${String(p.ci).replace('.',',')} min`.replace('ondas','contrações')+(p.ok?', confirmado':', a confirmar')};
+function planInfo(){acs();const w=weeks();$('weeks').textContent=w?`${w.w} semanas${w.d?' e '+w.d+(w.d>1?' dias':' dia'):''}`:'';
+  const a=[];if(+S.plan.births>0)a.push('já ter tido parto');if(+S.plan.trip>=45)a.push('morar longe');
+  $('early').hidden=!a.length;$('early').textContent=a.length?(+S.plan.births>0&&!S.plan.ok?'Como já teve parto, o app manda ir com intervalos de até 8 min, até você confirmar os valores abaixo. ':'')+`Pergunte se deve sair mais cedo: ${a.join(' e ')} aumenta a chance de o bebê nascer no caminho.`:''}
+const INT=['Leve','Média','Forte'],when=t=>(ymd(t)===ymd(Date.now())?'':ymd(t).split('-').reverse().slice(0,2).join('/')+' ')+hm(t);
+// ---------- O que já aconteceu ----------
+const GO={home:'Voltar para casa',obs:'Ficar em observação',in:'Internar'};
+const HAP={start:['As contrações começaram','M8 5v14l11-7z'],strong:['Ficaram mais fortes','M4 18 10 11l4 4 6-8M15 7h5v5'],rhythm:['Ficaram com ritmo','M3 12h4l3-7 4 14 3-7h4'],hosp:['Visita ao hospital','M5 21V4h14v17M3 21h18M12 7v6M9 10h6M10 21v-4h4v4'],go:['Saímos para o hospital','M4 16v-4l2-6h12l2 6v4zM4 12h16M6 16v3M18 16v3'],arr:['Chegamos ao hospital','M5 21V4h14v17M3 21h18M12 7v6M9 10h6M10 21v-4h4v4'],left:['Voltamos para casa','M4 11l8-7 8 7v9H4z'],born:['O bebê nasceu','M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.500 4 4 0 0 1 7 2.500c0 5.500-7 10-7 10'],plac:['A placenta saiu','m5 12 5 5 9-10'],alta:['Tivemos alta','M4 11l8-7 8 7v9H4z'],water:['A bolsa rompeu','M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11']};
+// O que a equipe diz: assunto, pergunta, respostas. O app só guarda, não interpreta
+const HS={start:'Começou',strong:'Mais fortes',rhythm:'Com ritmo',water:'Bolsa rompeu',go:'Saímos',arr:'Chegamos',born:'Nasceu',plac:'Placenta saiu',alta:'Alta'};
+const TP={cm:{n:'Dilatação',q:'Quantos centímetros?',o:['0','1','2','3','4','5','6','7','8','9','10','Não sei'],one:1},
+ bb:{n:'Bebê',q:'O que disseram do bebê?',o:['Batimentos','Batimentos bons','Cabeça para baixo','Sentado','Ainda alto','Está descendo']},
+ bag:{n:'Bolsa',q:'Como está a bolsa?',o:['Inteira','Rompeu sozinha','A equipe rompeu','Líquido claro','Líquido esverdeado','Líquido com sangue']},
+ mom:{n:'Mãe',q:'O que mediram?',o:['Pressão','Temperatura','Pulso','Tudo normal']},
+ med:{n:'Medicação',q:'O que deram?',o:['Soro','Ocitocina','Anestesia','Remédio para dor','Antibiótico','Outro']},
+ dec:{n:'Decisão',q:'O que decidiram?',o:['Internar','Observar','Reavaliar mais tarde','Voltar para casa','Cesárea'],one:1},
+ rel:{n:'Só para você',q:'O que aconteceu?',o:['Não explicaram','Sem minha permissão','Impediram o acompanhante','Gritos ou ofensas','Negaram alívio da dor','Empurraram a barriga','Outro'],hid:1},
+ way:{n:'Tipo de parto',q:'Como vai ser o parto?',o:['Normal','Induzido','Cesárea'],one:1}};
+const FX={Batimentos:['Quantos por minuto?','Ex.: 142'],'Pressão':['Quanto deu?','Ex.: 12 por 8'],Temperatura:['Quantos graus?','Ex.: 36,5'],Pulso:['Quantos por minuto?','Ex.: 80'],Outro:['Qual?','']};
+const GX={'Reavaliar mais tarde':['Em quanto tempo?',['1 hora','2 horas','4 horas','Não disseram']],Induzido:['Como?',['Comprimido','Ocitocina','Balão','Romperam a bolsa','Não disseram']],'Cesárea':['Por quê?',['Já estava marcada','Parto não evoluiu','Batimentos do bebê','Posição do bebê','Saúde da mãe','Outro motivo','Não disseram']]};
+const valTxt=e=>e.v.map((v,i)=>{const d=e.x?.[v],t=v==='Outro'&&d?d:d?(FX[v]?`${v} ${d}`:`${v} (${low(d)})`):v;return i?low(t):t}).join(', ');
+// Fases: mudam só pela dilatação que a equipe informou. Horas e dor não mudam a fase
+const PN=['Fase inicial','Fase ativa','Nascimento','Placenta','Recuperação'],PS=['Inicial','Ativa','Nascimento','Placenta','Alta'];
+const pIx=cm=>cm>=10?2:cm>=5?1:0;
+function phases(now){const b=born(),ces=isCes(),wy=wayE(),cT=ces?(wy&&wy.v[0]==='Cesárea'?wy.t:b?.t):0,end=cT||b?.t||0,X=cms().filter(x=>!end||x.t<=end),pc=logK('plac').at(-1),al=logK('alta').at(-1);
+  const st=i=>{let t=0;for(let k=X.length-1;k>=0&&pIx(X[k].cm)>=i;k--)t=X[k].t;return t};
+  const s0=since()||(S.list.length?session(now)[0]?.s:0)||0,s1=st(1),s2=st(2),a1=s1&&s1!==s2?s1:0;
+  const seg=(a,z)=>a&&z&&z>=a?[a,z]:[a,0];
+  const [i0,i1]=seg(s0,s1||s2||end),[j0,j1]=seg(a1,s2||end),[k0,k1]=seg(s2,end),[l0,l1]=ces?[0,0]:seg(b?.t||0,pc?.t),[m0,m1]=seg(b?.t||0,al?.t);
+  const steps=[[i0,i1],[j0,j1],[k0,k1],[l0,l1],[m0,m1]].map((v,i)=>({n:PN[i],a:v[0],b:v[1]}));
+  const cur=b?(ces||pc||al?4:3):cT?'c':X.length?pIx(X.at(-1).cm):null;
+  return{cur,ces,cT,steps,al,name:cur==='c'?'Cesárea':cur==null?'':PN[cur],t:cur==='c'?cT:cur==null?0:steps[cur].a}}
+function usual(i){const n=S.plan.births,ind=wayE()?.v[0]==='Induzido',a=n==='0'?'':n?'':1,two=(x,y)=>n==='0'?x:n?y:`${x} ${y}`;
+  if(ind&&i<2)return'Na indução, o tempo varia muito de um caso para outro.';
+  return[()=>'Varia muito de mulher para mulher, não há uma média.',()=>two('Primeiro parto: média de 8 h, raro passar de 18 h.','Quem já teve parto: média de 5 h, raro passar de 12 h.'),()=>two('Primeiro parto: costuma ir até 3 h.','Quem já teve parto: costuma ir até 2 h.'),()=>'Costuma sair em até 30 min.',()=>'A alta costuma ser a partir de 24 h. A equipe decide.'][i]()}
+let fOpen=false,fSel=null,dv='a';
+// Curva da dilatação ao longo das horas
+function curve(){const X=cms();if(X.length<2)return'';const W=320,H=132,b=22,t0=X[0].t,t1=Math.max(X.at(-1).t,t0+MIN),x=t=>14+(t-t0)/(t1-t0)*(W-40),y=c=>H-b-c/10*(H-b-24);
+  let p=`M${x(X[0].t)} ${y(X[0].cm)}`;for(let i=1;i<X.length;i++){const a=x(X[i-1].t),c=x(X[i].t),m=(a+c)/2;p+=`C${m} ${y(X[i-1].cm)} ${m} ${y(X[i].cm)} ${c} ${y(X[i].cm)}`}
+  let lx=-99;const pts=X.map((e,i)=>{const a=x(e.t),show=a-lx>34||i===X.length-1&&a-lx>20;if(show)lx=a;return`<circle cx="${a}" cy="${y(e.cm)}" r="${i===X.length-1?6:4}" fill="${i===X.length-1?'var(--pri)':'var(--card)'}" stroke="var(--pri)" stroke-width="2.5"/>${show?`<text x="${a}" y="${y(e.cm)-12}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${e.cm}</text><text x="${a}" y="${H-3}" text-anchor="middle">${hm(e.t)}</text>`:''}`}).join('');
+  return`<svg class="g" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dilatação: ${X.map(e=>e.cm+' cm às '+hm(e.t)).join(', ')}"><path d="${p}L${x(X.at(-1).t)} ${H-b}L${x(X[0].t)} ${H-b}Z" fill="var(--fill)" opacity=".16"/><path d="M4 ${H-b}H${W-4}" stroke="var(--line)"/><path d="M4 ${y(10)}H${W-40}" stroke="var(--field)" stroke-dasharray="2 5" opacity=".7"/><text x="${W-4}" y="${y(10)+4}" text-anchor="end">10 cm</text><path d="${p}" fill="none" stroke="var(--pri)" stroke-width="3" stroke-linecap="round"/>${pts}</svg>`}
+function fases(){const now=Date.now(),f=phases(now),x=lastX(),b=born(),i=f.cur,el=$('fases');
+  const has=i!=null||story().length>0;el.hidden=!has;if(!has)return;
+  const cls=k=>f.steps[k].b?'ok':k===i?'at':typeof i==='number'&&k<i?'ok':'';
+  const el2=f.t?`há ${ago(now-f.t)}`:'';let t=typeof i==='number'?PN[i]:i==='c'?'Cesárea':'Em que fase está?',s=i==null?'Registre a dilatação que a equipe disser':i==='c'?`decidida ${when(f.cT)}`:f.al?`alta ${when(f.al.t)}`:el2;if(f.al)t='Em casa';
+  const sel=fSel??(typeof i==='number'?i:0),v=f.steps[sel],nf=i==='c'||f.ces;
+  el.innerHTML=`<div class="hh"><div><h3>${t}</h3><p>${s}</p></div>${b?`<b>${hm(b.t)}</b>`:x?`<b>${x.cm}<small>cm</small></b>`:''}</div>${curve()}
+  ${nf?'':`<div class="pb" role="group" aria-label="Fases do parto">${PS.map((n,k)=>`<button data-ph="${k}" class="${cls(k)}" aria-pressed="${k===sel}"><i></i>${n}</button>`).join('')}</div><div class="tip"><b>${v.n}${v.b?`: durou ${ago(v.b-v.a)}`:''}</b>${usual(sel)}</div>`}
+  <details${fOpen?' open':''}><summary>De onde vêm esses tempos</summary><p class="soft small">Cada parto tem seu tempo e quem avalia é a equipe. O início de cada fase é a hora em que a equipe informou. Tempos do <a href="https://www.gov.br/saude/pt-br/assuntos/pcdt/arquivos/2017/assistencia-ao-parto-normal-diretriz-nacional.pdf">Ministério da Saúde</a>, que conta a fase ativa a partir de 4 cm, e da <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6033015/table/bjo15237-tbl-0001">OMS</a>, a partir de 5 cm. Ainda precisam de revisão profissional.</p></details>`;
+  el.querySelector('details').ontoggle=e=>fOpen=e.target.open}
+const perTxt=e=>[e.ev?`a cada ${e.ev} min`:'',e.du?e.du+' s':'',e.it!=null?INT[e.it].toLowerCase():''].filter(Boolean).join(', ');
+const perName=e=>e.k?HAP[e.k][0]:'Como estavam';
+const retTxt=e=>{if(e.go!=='home')return'';if(e.rn)return'Não explicaram quando voltar';const a=[e.rm?`com contrações a cada ${e.rm} min`:'',e.rh?`depois de ${e.rh} h`:'',e.rw?'se a bolsa romper':''].filter(Boolean);return a.length?'Retornar '+a.join(' ou '):''};
+const exTxt=e=>[e.go?GO[e.go]:'',retTxt(e),e.bpm?`Bebê com ${e.bpm} batimentos por minuto`:'',e.note||''].filter(Boolean);
+function story(){const f=S.info,o=[];if(f.t0)o.push({t:f.t0,k:'start',h:HAP.start[0],s:''});
+  for(const e of f.per)o.push({t:e.t,k:e.k||'rhythm',id:e.id,h:perName(e),s:perTxt(e)});
+  for(const e of f.ex)o.push({t:e.t,k:'hosp',id:e.id,h:e.cm!=null?`Hospital: ${e.cm} cm`:e.go==='home'?'Voltamos para casa':'Hospital',s:(e.cm==null&&e.go==='home'?exTxt(e).slice(1):exTxt(e)).join('. ')});
+  let cm=null,wy=null;for(const e of [...f.log].sort((a,b)=>a.t-b.t)){let h,s=[];const T=TP[e.k];
+    if(e.k==='cm'){h=isNaN(e.v[0])?'Dilatação não informada':`${e.v[0]} cm de dilatação`;if(!isNaN(e.v[0])){if(cm&&cm.v!==e.v[0])s.push(`Eram ${cm.v} cm, ${ago(e.t-cm.t)} antes`);cm={v:e.v[0],t:e.t}}}
+    else if(e.k==='way'){h='Parto: '+low(valTxt(e));if(wy&&wy!==e.v[0])s.push('Antes: '+low(wy));wy=e.v[0]}
+    else if(T){h=valTxt(e);s.push(T.n)}
+    else{h=HAP[e.k][0];if(e.k==='born')s.push([e.how,kg(e.w),e.l&&e.l+' cm'].filter(Boolean).join(', '))}
+    if(e.m)s.push(e.m);o.push({t:e.t,k:e.k,id:e.id,h,s:s.filter(Boolean).join('. ')})}
+  if(f.water||S.signs.water)o.push({t:f.water||S.signs.water,k:'water',h:HAP.water[0],s:''});
+  return o.sort((a,b)=>a.t-b.t)}
+const dayOf=t=>{const y=new Date();y.setDate(y.getDate()-1);return ymd(t)===ymd(Date.now())?'Hoje':ymd(t)===ymd(+y)?'Ontem':new Date(t).toLocaleDateString('pt-BR',{day:'numeric',month:'long'})};
+function birth(){const l=story().reverse();fases();$('dv-a').hidden=dv!=='a';$('dv-b').hidden=dv!=='b';for(const b of document.querySelectorAll('.sw button'))b.setAttribute('aria-pressed',b.dataset.dv===dv);
+  let d='',o='';for(const e of l){const n=dayOf(e.t);if(n!==d){d=n;o+=`<li class="d">${n}</li>`}const c=e.k==='cm'?(e.h.match(/^\d+/)||[''])[0]:'';
+    o+=`<li${e.k==='born'?' class="key"':''}><button data-hk="${e.k}" data-hid="${esc(e.id||'')}"><i class="tn" style="--h:${K[e.k][1]}">${c||sv(K[e.k][0])}</i><span><strong>${e.h}</strong>${e.s?`<em>${esc(e.s)}</em>`:''}</span><time>${hm(e.t)}</time></button></li>`}
+  $('story').innerHTML=o||'<li class="soft" style="text-align:center;padding:8px 20px">Quando começou, o que a equipe disse, como nasceu: tudo fica guardado aqui com a hora.</li>'}
+const fail=(id,m)=>{$(id).hidden=!m;$(id).textContent=m;return!!m},num=i=>$(i).value===''?undefined:+$(i).value;
+const opts=(id,a,on)=>$(id).innerHTML=a.map(([v,t])=>`<button type="button" class="opt" data-h="${id}" data-hv="${v}" aria-pressed="${on(v)}">${t}</button>`).join('');
+let H={};
+function hapList(ok){$('h-t').textContent='Registrar';$('h-list').hidden=false;$('h-form').hidden=true;$('h-close').hidden=false;
+  const b=born(),bt=(k,n)=>tile(k,n,`data-hk="${k}" data-hid=""`);
+  $('h-list').innerHTML=(typeof ok==='string'?`<p class="okl" role="status">${esc(ok)}</p>`:'')+'<h4>A equipe disse</h4><div class="tg">'+Object.entries(TP).filter(([k,v])=>!v.hid).filter(([k])=>!b||!['cm','bag','way'].includes(k)).map(([k,v])=>bt(k,k==='way'?'Parto':v.n)).join('')+'</div><h4>Aconteceu</h4><div class="tg">'+(b?['plac','alta','go','arr']:['start','strong','rhythm','water','go','arr','born']).filter(k=>!(k==='plac'&&isCes())).map(k=>bt(k,HS[k])).join('')+'</div>';if(!$('hap').open)$('hap').showModal()}
+function hapForm(k,id,pre){const f=S.info,T=TP[k],lg=!!T||['go','arr','left','born','plac','alta'].includes(k),e=id?[...f.per,...f.ex,...f.log].find(x=>x.id===id):k==='start'&&f.t0?{t:f.t0}:k==='water'&&(f.water||S.signs.water)?{t:f.water||S.signs.water}:['born','plac','alta'].includes(k)?logK(k).at(-1)||null:null;
+  const dn=e?dayOf(e.t):'';H={k,e,day:e?(dn==='Hoje'?'0':dn==='Ontem'?'1':'x'):k==='water'||lg||pre?'n':'0',lg,T,v:[...(e?.v||pre?.v||[])],x:{...e?.x},how:e?.how,cm:e?e.cm??(k==='hosp'?null:undefined):undefined,go:e?.go??pre?.go,rm:!!e?.rm,rh:!!e?.rh,rw:!!e?.rw,rn:!!e?.rn};
+  $('h-t').textContent=T?T.n:pre?.go?'Voltando para casa':e&&!lg&&k!=='hosp'&&id?perName(e):HAP[k][0];$('h-topic').hidden=!T;$('h-born').hidden=k!=='born';$('h-memo').hidden=!lg;$('h-m').value=e?.m||'';$('h-w').value=e?.w??'';$('h-l').value=e?.l??'';if(k==='born'&&!e&&wayE()?.v[0]==='Cesárea')H.how='Cesárea';$('h-list').hidden=true;$('h-close').hidden=true;$('h-form').hidden=false;$('h-del').hidden=!e;$('h-back').textContent=e?'Cancelar':'Voltar';
+  $('h-hint').hidden=k!=='water';$('h-hint').textContent='Ao salvar, o app mostra o aviso para ir agora. Conte à equipe a hora e a cor do líquido.';
+  $('h-date').value=e?ymd(e.t):'';$('h-time').value=e?hm(e.t):'';$('h-auto').hidden=true;
+  $('h-rit').hidden=!(k==='strong'||k==='rhythm');$('h-ev').value=e?.ev??'';$('h-du').value=e?.du??'';
+  $('h-hosp').hidden=k!=='hosp';$('h-bpm').value=e?.bpm??'';$('h-note').value=e?.note??'';$('h-more').open=!!(e&&(e.bpm||e.note));H.vm=e?.rm??'';H.vh=e?.rh??'';H.use=false;
+  fail('h-err','');hapDraw();hapWarn();if(!$('hap').open)$('hap').showModal();$('hap').scrollTop=0}
+const hapWarn=()=>{const v=num('h-bpm');$('h-warn').hidden=!(v>=30&&(v<110||v>160))};$('h-bpm').oninput=hapWarn;
+function topDraw(){$('h-q').textContent=H.T.q;$('h-opt').className=H.k==='cm'?'cm':'opts';opts('h-opt',H.T.o.map(o=>[o,o]),v=>H.v.includes(v));
+  $('h-sub').innerHTML=H.v.map(v=>FX[v]?`<label class="f">${v==='Outro'?'':v+'. '}${FX[v][0]}<input data-x="${v}" autocomplete="off" maxlength="60" placeholder="${FX[v][1]}" value="${esc(H.x[v]||'')}"></label>`:GX[v]?`<div class="q"><h4>${GX[v][0]}</h4><div class="opts">${GX[v][1].map(o=>`<button type="button" class="opt" data-h="h-sub" data-hv="${v}|${o}" aria-pressed="${H.x[v]===o}">${o}</button>`).join('')}</div></div>`:'').join('')}
+$('h-sub').addEventListener('input',e=>{if(e.target.dataset.x)H.x[e.target.dataset.x]=e.target.value.trim()});
+function hapDraw(){if(H.T)topDraw();opts('h-how',['Normal','Com fórceps ou vácuo','Cesárea'].map(o=>[o,o]),v=>v===H.how);opts('h-day',[['n','Agora'],['0','Hoje'],['1','Ontem'],['x','Outro dia']],v=>v===H.day);
+  $('h-when').hidden=H.day==='n';$('h-dl').hidden=H.day!=='x';$('h-when').style.gridTemplateColumns=H.day==='x'?'':'1fr';
+  opts('h-cm',[...Array.from({length:11},(_,i)=>[i,i]),['?','Não sei']],v=>v==='?'?H.cm===null:H.cm===v);
+  opts('h-go',Object.entries(GO),v=>v===H.go);$('h-ret').hidden=H.go!=='home';
+  const b=(k,t)=>`<button type="button" class="opt" data-h="h-pick" data-hv="${k}" aria-pressed="${H[k]}">${t}</button>`;
+  $('h-pick').innerHTML=b('rm','Quando as contrações chegarem a um ritmo')+(H.rm?`<div><label class="in">A cada <input id="h-rm" type="number" inputmode="numeric" min="1" max="20" value="${H.vm}"> minutos</label><label class="ck"><input id="h-use" type="checkbox"${H.use?' checked':''}><span>Usar esse ritmo no aviso de ir (hoje: ${String(S.plan.ci).replace('.',',')} min)</span></label></div>`:'')
+    +b('rh','Depois de algumas horas')+(H.rh?`<div><label class="in">Depois de <input id="h-rh" type="number" inputmode="numeric" min="1" max="72" value="${H.vh}"> horas</label></div>`:'')+b('rw','Se a bolsa romper')+b('rn','Não explicaram')}
+$('h-pick').addEventListener('input',e=>{const i=e.target;if(i.id==='h-rm')H.vm=i.value;else if(i.id==='h-rh')H.vh=i.value;else if(i.id==='h-use')H.use=i.checked});
+function hapPick(g,v){if(g==='h-opt'){if(H.k==='dec'&&!H.e&&v==='Voltar para casa')return hapForm('hosp','',{go:'home'});if(H.k==='dec'&&!H.e&&v==='Cesárea')return hapForm('way','',{v:['Cesárea']});
+    const on=H.v.includes(v);H.v=on?H.v.filter(o=>o!==v):H.T.one?[v]:[...H.v,v]}
+  else if(g==='h-sub'){const [a,o]=v.split('|');if(H.x[a]===o)delete H.x[a];else H.x[a]=o}
+  else if(g==='h-how')H.how=H.how===v?undefined:v
+  else if(g==='h-day'){H.day=v;$('h-auto').hidden=true;hapAuto()}else if(g==='h-cm'){const n=v==='?'?null:+v;H.cm=H.cm===n?undefined:n}else if(g==='h-go')H.go=H.go===v?undefined:v
+  else{H[v]=!H[v];if(H[v]){if(v==='rn')H.rm=H.rh=H.rw=false;else H.rn=false}}
+  hapDraw();const b=document.querySelector(`#hap [data-h="${g}"][data-hv="${v}"]`);b?.focus();if(g==='h-pick'&&H[v]&&$('h-'+v))$('h-'+v).focus()}
+const hapT=()=>{if(H.day==='n')return Date.now();const d=new Date();if(H.day==='1')d.setDate(d.getDate()-1);const ds=H.day==='x'?$('h-date').value:ymd(+d),t=$('h-time').value;return ds&&t?new Date(ds+'T'+t).getTime():NaN};
+// "Hoje" com hora que ainda não chegou só pode ser ontem
+function hapAuto(){if(H.day==='0'&&hapT()>Date.now()){H.day='1';hapDraw();$('h-auto').textContent=`Marquei ontem, porque hoje ainda não são ${$('h-time').value}.`;$('h-auto').hidden=false}}
+$('h-time').addEventListener('change',hapAuto);
+$('h-open').onclick=()=>hapList();
+$('h-form').addEventListener('input',()=>fail('h-err',''));$('h-form').addEventListener('click',e=>{if(e.target.closest('.opt'))fail('h-err','')});
+$('h-back').onclick=()=>H.e?$('hap').close():hapList();
+$('h-save').onclick=()=>{hapAuto();const {k,e}=H,t=hapT(),bad=(...a)=>a.some(i=>$(i)&&!$(i).checkValidity()),ho=k==='hosp',home=ho&&H.go==='home';
+  if(fail('h-err',H.T&&!H.v.length?'Escolha uma resposta.':k==='born'&&bad('h-w','h-l')?'Confira o peso e o tamanho.':!t?(H.day==='x'?'Escolha a data e a hora aproximada.':'Escolha a hora aproximada.'):t>Date.now()?'Esse horário ainda não chegou.':(k==='strong'||k==='rhythm')&&bad('h-ev','h-du')?'Confira o intervalo e a duração.':home&&H.rm&&(!H.vm||bad('h-rm'))?'Informe de quantos em quantos minutos, de 1 a 20.':home&&H.rh&&(!H.vh||bad('h-rh'))?'Informe depois de quantas horas, de 1 a 72.':ho&&bad('h-bpm')?'Confira os batimentos do bebê.':''))return;
+  if(k==='start')S.info.t0=t;else if(k==='water'){S.info.water=t;S.signs.water=S.signs.water||Date.now()}
+  else if(ho){const v={t,cm:H.cm??null,go:H.go,rm:home&&H.rm?+H.vm:undefined,rh:home&&H.rh?+H.vh:undefined,rw:home&&H.rw||undefined,rn:home&&H.rn||undefined,bpm:num('h-bpm'),note:$('h-note').value.trim()};
+    if(e)Object.assign(e,v);else S.info.ex.push({id:uid(),...v});if(v.rm&&H.use){S.plan.ci=v.rm;if(S.plan.gi>v.rm)S.plan.gi=v.rm;S.plan.ok=false;plan()}}
+  else if(H.lg){const x={};for(const o of H.v)if(H.x[o])x[o]=H.x[o];const v={t,m:$('h-m').value.trim()||undefined,...(H.T?{v:H.v,x}:{}),...(k==='born'?{how:H.how,w:num('h-w'),l:num('h-l')}:{})};if(e)Object.assign(e,v);else S.info.log.push({id:uid(),k,...v});if(k==='arr'||k==='born')S.cope=null;if(k==='born'&&S.run){S.run=null;awake(false)}}
+  else{const v={t,ev:num('h-ev'),du:num('h-du')};if(e)Object.assign(e,v);else S.info.per.push({id:uid(),k,...v})}
+  if(H.T&&!e&&k!=='rel'){commit();hapList(`Salvo: ${H.k==='cm'&&!isNaN(H.v[0])?H.v[0]+' cm':valTxt({v:H.v,x:H.x})}, ${hm(t)}`);$('hap').scrollTop=0;return}
+  $('hap').close();if(k==='water'||k==='born')show('contar');commit();toast(ho&&H.rm&&H.use?'Salvo. Confirme os valores em Ajustes':'Salvo no diário')};
+$('h-del').onclick=()=>{const {k,e}=H,old=JSON.stringify([S.info,S.signs.water??null]);if(k==='start')delete S.info.t0;else if(k==='water'){delete S.info.water;delete S.signs.water}else{S.info.ex=S.info.ex.filter(x=>x!==e);S.info.per=S.info.per.filter(x=>x!==e);S.info.log=S.info.log.filter(x=>x!==e)}
+  $('hap').close();commit();toast('Item apagado','Desfazer',()=>{const [i,w]=JSON.parse(old);S.info=i;if(w)S.signs.water=w;commit()})};
+function draw(){birth();nums();line();tick();feel();hist();resumo();signs();const now=Date.now(),intro=!S.list.length&&!S.run&&!demo;$('intro').hidden=!intro||place(now)!=='casa'||!!born();if(S.run)$('phone').hidden=true;else if(intro&&!(S.plan.tel||'').trim())$('phone').hidden=false;const pl=place(now),nb=!!born();$('status').hidden=intro&&level(now)<2&&pl==='casa'&&!nb;if(pl!=='casa'||nb){$('intro').hidden=true;$('phone').hidden=true}
+  $('live').hidden=$('dock').hidden=nb;status();$('demo').hidden=!demo;$('demo-on').hidden=demo||S.list.length>0||!!S.run||pl!=='casa'||nb}
+const commit=()=>{save();draw()};
+
+let tt;function toast(m,a,f){const t=$('toast');t.children[0].textContent=m;t.children[1].hidden=!a;t.children[1].textContent=a||'';t.children[1].onclick=()=>{t.hidden=true;f&&f()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,7000)}
+let lock;async function awake(on){try{if(on)lock=await navigator.wakeLock?.request('screen');else{await lock?.release();lock=null}}catch{}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function stop(d){const c={id:uid(),s:S.run,d,gap:S.gap||undefined},g=S.gap,run=S.run;S.list.push(c);S.run=null;S.gap=false;awake(false);commit();
+  toast(d?`Contração de ${ms(d)} salva`:'Salva sem duração',  'Desfazer',()=>{S.list=S.list.filter(x=>x.id!==c.id);S.run=run;S.gap=g;longOff=true;commit()})}
+$('go').onclick=()=>{if(S.run)stop(Date.now()-S.run);else{S.run=Date.now();longOff=false;$('toast').hidden=true;awake(true);commit()}};
+$('long-yes').onclick=()=>{longOff=true;tick();status();toast('Se a barriga não relaxa, vá para o hospital agora.')};
+$('long-no').onclick=()=>stop(null);
+$('missed').onclick=()=>openEdit();
+$('e-skip').onclick=()=>{$('edit').close();S.gap=true;commit();toast('O próximo intervalo não entra na média','Desfazer',()=>{S.gap=false;commit()})};
+
+function show(v){for(const s of document.querySelectorAll('section.v'))s.hidden=s.id!=='v-'+v;for(const b of document.querySelectorAll('nav button'))b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');v==='plano'?document.querySelector('.gear').setAttribute('aria-current','page'):document.querySelector('.gear').removeAttribute('aria-current');if(v==='parto')parto();scrollTo(0,0);draw()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.pt){pt=d.pt;parto();return}if(d.pc){pick(d.pc);return}if('psug' in d){const old=pp();S.info.pp=Object.fromEntries(PALL.filter(i=>i[2]!=='e').map(i=>[i[0],{d:'s',r:'s',c:'c',n:'n'}[i[2]]]));save();parto();resumo();toast('Recomendações marcadas. Mude o que quiser','Desfazer',()=>{S.info.pp=old;save();parto();resumo()});return}if(b.id==='pt-copy'){navigator.clipboard.writeText(ptTxt()).then(()=>toast('Plano copiado'),()=>toast('Não foi possível copiar'));return}if(d.dv){dv=d.dv;if(!d.v){birth();return}}if(d.ph){fSel=+d.ph;fases();return}if(d.v)show(d.v);else if('tog' in d){aberto=!aberto;status()}
+  else if('unack' in d){const e=logK('go').at(-1);S.info.log=S.info.log.filter(x=>x!==e);commit()}
+  else if('min' in d){const t=moveT('go');minIda=minIda===t?0:t;status()}
+  else if(d.ev)mark(d.ev)
+  else if('seen' in d){S.seen={t:Date.now(),many:urg(Date.now()).some(u=>u.k==='many')};commit()}
+  else if('dia' in d)hapList()
+  else if('out' in d)hapForm('hosp','',{go:'home'})
+  else if(d.hk)hapForm(d.hk,d.hid)
+  else if(d.h)hapPick(d.h,d.hv)
+  else if(d.elv){eP=eP===+d.elv?null:+d.elv;eLv()}
+  else if('cope' in d&&S.cope&&Date.now()-S.cope<6*HOUR){S.cope=null;commit()}
+  else if('cope' in d){S.cope=Date.now();commit();scrollTo(0,0);toast('Marcado','Desfazer',()=>{S.cope=null;commit()})}
+  else if(d.births){S.plan.births=d.births;plan();commit();toast('Salvo em Ajustes')}
+  else if(d.lv){const c=S.list.find(x=>x.id===feelId),antes=c.lv;c.lv=+d.lv;commit();toast('Intensidade anotada','Desfazer',()=>{c.lv=antes;commit()})}
+  else if(d.sign){if(S.signs[d.sign]){delete S.signs[d.sign];if(d.sign==='water')delete S.info.water}else{S.signs[d.sign]=Date.now();show('contar');commit();toast('Sinal marcado','Desmarcar',()=>{delete S.signs[d.sign];commit()});return}commit()}
+  else if(d.step){const f=$(d.for);+d.step>0?f.stepUp():f.stepDown();f.dispatchEvent(new Event('input',{bubbles:true}))}
+  else if(d.edit)openEdit(S.list.find(c=>c.id===d.edit));
+  else if('close'in d)b.closest('dialog').close()});
+
+let ed,eP=null;
+function eLv(){$('e-lv').innerHTML=lvB('elv',eP);$('e-lvd').textContent=lvD(eP)}
+function openEdit(c){ed=c||null;eP=c?lvl(c):null;eLv();$('e-skip').hidden=!!c;const t=c?c.s:Date.now(),x=new Date(t);$('edit-h').textContent=c?'Corrigir contração':'Adicionar contração';$('e-date').value=ymd(t);$('e-time').step=c?1:60;$('e-time').value=c?hm(t)+':'+pad(x.getSeconds()):'';$('e-dur').value=c?.d?Math.round(c.d/1e3):'';$('e-del').hidden=!c;$('e-err').hidden=true;$('edit').showModal()}
+$('add').onclick=()=>openEdit();
+$('e-save').onclick=()=>{const s=new Date($('e-date').value+'T'+$('e-time').value).getTime(),dv=$('e-dur').value,d=dv===''?null:+dv*1e3;
+  const same=ed&&Math.abs(ed.s-s)<1e3&&Math.round((ed.d||0)/1e3)===Math.round((d||0)/1e3),hit=!same&&S.list.find(c=>c!==ed&&s<c.s+(c.d||1e4)&&c.s<s+(d||1e4));
+  const err=!s?'Preencha data e hora.':s>Date.now()?'O início não pode ser no futuro.':S.run&&s>=S.run?'Já há uma contração em andamento neste horário.':d!==null&&!(d>=1e3&&d<=6e5)?'Use uma duração de 1 a 600 segundos.':hit?`Este horário se sobrepõe à contração das ${hm(hit.s)}.`:'';
+  $('e-err').hidden=!err;$('e-err').textContent=err;if(err)return;
+  if(ed)Object.assign(ed,same?{}:{s,d},eP===lvl(ed)?{}:{lv:eP||0});
+  else{const n=S.list.filter(c=>c.s>s).sort((a,b)=>a.s-b.s)[0];if(n)delete n.gap;else S.gap=false;S.list.push({id:uid(),s,d,lv:eP??undefined})}$('edit').close();commit();toast('Salvo')};
+$('e-del').onclick=()=>{const c=ed;S.list=S.list.filter(x=>x!==c);$('edit').close();commit();toast('Contração apagada','Desfazer',()=>{S.list.push(c);commit()})};
+$('wipe').onclick=()=>$('conf').showModal();
+const wipe=all=>{const i=S.info;if(!i.water&&S.signs.water)i.water=S.signs.water;S={...blank(),plan:S.plan,info:all?{...blank().info,pp:i.pp,ppn:i.ppn,age:i.age,baby:i.baby,w:i.w,l:i.l}:i};longOff=false;$('conf').close();commit();toast('Registros apagados')};
+$('conf-ok').onclick=()=>wipe();$('conf-all').onclick=()=>wipe(true);
+
+// ---------- Meu parto ----------
+let pt='a',ptO=null;
+const pp=()=>S.info.pp||{};
+const ptTxt=()=>{const v=pp(),L=k=>PALL.filter(i=>v[i[0]]===k).map(i=>'- '+i[1]),o=['PLANO DE PARTO','Cada parto é imprevisível e confiamos na equipe. Se algo precisar mudar, pedimos explicação e participação na decisão. Em emergência, a prioridade é a segurança da mãe e do bebê.'];
+  for(const [k,t] of [['s','Quero:'],['c','Conversar comigo antes:'],['n','Não quero:']])if(L(k).length)o.push(t+'\n'+L(k).join('\n'));if(S.info.ppn)o.push('Observações: '+S.info.ppn);return(demo?'TESTE, dados de exemplo.\n\n':'')+o.join('\n\n')};
+const ptWa=()=>{const a=(S.plan.tel||'').trim();return`https://wa.me/${a?waNum(a):''}?text=${encodeURIComponent(ptTxt())}`};
+function ptHero(){const n=PALL.filter(i=>pp()[i[0]]).length,T=PALL.length;return`<div><h3>${n?n===T?'Plano completo':`${n} de ${T} escolhas`:'Seu plano de parto'}</h3><p>${n?'Mostre à equipe na chegada':'Escolha o que quer, o que não quer e o que prefere conversar'}</p></div><div class="pg"><i style="width:${n/T*100}%"></i></div><div class="row">${n?`<a class="btn" target="_blank" rel="noopener" href="${ptWa()}">Enviar</a><button class="btn gh" id="pt-copy">Copiar</button>`:'<button class="btn" data-psug>Começar pelas recomendações</button>'}</div>`}
+const chc=i=>{const v=pp()[i[0]],g=PTG[i[2]];return`<div class="chc" id="ch-${i[0]}"><div class="ct"><h4>${i[1]}</h4><span class="tag tn" style="--h:${g[1]}">${g[0]}</span></div><p>${i[3]}</p><div class="c3" role="group" aria-label="${i[1]}">${Object.entries(PA).map(([k,a])=>`<button data-pc="${i[0]}|${k}" style="--h:${a[1]}" aria-pressed="${v===k}">${a[0]}</button>`).join('')}</div>${v==='n'&&i[4]?`<p class="warnp">${i[4]}</p>`:''}</div>`};
+function parto(){const el=$('pt');for(const b of document.querySelectorAll('.s3 button'))b.setAttribute('aria-pressed',b.dataset.pt===pt);
+  const src='<p class="small soft">Fontes: <a href="https://www.gov.br/saude/pt-br/assuntos/pcdt/arquivos/2017/assistencia-ao-parto-normal-diretriz-nacional.pdf">Diretriz do parto normal, Ministério da Saúde</a> e <a href="https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/s/saude-da-mulher/publicacoes/caderneta-brasileira-da-gestante.pdf">Caderneta Brasileira da Gestante, 2026</a>. É informação geral, não avalia o seu caso e ainda precisa de revisão profissional. Leve o plano ao pré-natal.</p>';
+  if(pt==='a')el.innerHTML=`<div class="hero" id="pt-h">${ptHero()}</div>`+PT.map((g,k)=>{const n=g[2].filter(i=>pp()[i[0]]).length;return`<details class="ac" data-g="${k}"${ptO===k?' open':''}><summary><i class="tn" style="--h:${K[g[1]][1]}">${sv(K[g[1]][0])}</i><span><b>${g[0]}</b><small id="pg-${k}">${n} de ${g[2].length}</small></span></summary><div class="acb">${g[2].map(chc).join('')}</div></details>`}).join('')+`<label class="f panel">Algo só nosso<textarea id="ppn" rows="3" placeholder="Música, religião, quem corta o cordão...">${esc(S.info.ppn||'')}</textarea></label>`+src;
+  else if(pt==='b')el.innerHTML=`<div class="panel"><h3 style="font-size:20px">Ao chegar</h3><ul class="tips"><li>Entregue documentos, caderneta, exames e o plano de parto.</li><li>Pergunte: “Tem anestesista de plantão?”</li><li>Pergunte: “Podemos usar chuveiro e bola?”</li><li>Leve carregador, água e um lanche para quem acompanha.</li></ul></div><div class="panel" style="gap:14px"><h3 style="font-size:20px">Antes de aceitar, pergunte</h3><div class="qs">${['Isso é urgente?','Por que eu preciso?','Quais são os riscos?','Tem outra opção?','E se a gente esperar?'].map((q,i)=>`<div><i class="tn" style="--h:${[0,210,40,160,270][i]}">${i+1}</i>${q}</div>`).join('')}</div><p class="soft">Se for urgente, deixe a equipe agir e peça a explicação enquanto ou logo depois.</p></div>
+  <div class="panel"><h3 style="font-size:20px">Se precisar falar</h3>${[['Para ganhar tempo','“Pode nos dar um minuto para decidir?”'],['Para recusar','“Entendi e não autorizo. Pode anotar no prontuário?”'],['Quem acompanha','“Ela pediu para ser avisada antes de cada procedimento.”'],['Se não ouvirem','“Quero falar com a chefia do plantão ou a ouvidoria.”']].map(x=>`<div class="say"><b>${x[0]}</b>${x[1]}</div>`).join('')}</div>
+  <div class="panel"><h3 style="font-size:20px">Isso não é normal</h3><ul class="tips"><li>Gritar, humilhar ou ameaçar.</li><li>Fazer algo no seu corpo sem explicar nem pedir permissão, fora de emergência.</li><li>Impedir seu acompanhante sem justificativa.</li><li>Empurrar sua barriga para o bebê sair.</li><li>Ignorar seu pedido de alívio da dor.</li><li>Vários toques, por várias pessoas, sem motivo.</li><li>Levar o bebê que está bem para longe, sem explicar.</li></ul><button class="btn main big" data-hk="rel" data-hid="">Anotar o que aconteceu</button><p class="small soft">Fica no Diário com a hora e não entra no Resumo nem no WhatsApp.</p></div>${src}`;
+  else if(pt==='d')el.innerHTML=`<div class="red"><h3>Mãe: procure ajuda agora</h3><ul style="margin:0;padding-left:18px;display:grid;gap:7px;line-height:1.35"><li>Encharcar um absorvente por hora ou sair coágulo grande.</li><li>Falta de ar ou dor no peito.</li><li>Dor de cabeça que não passa, confusão ou desmaio.</li><li>Febre, corrimento com mau cheiro ou dor que piora.</li><li>Dor em uma perna.</li><li>Tristeza muito forte ou não conseguir cuidar de si ou do bebê.</li></ul><a class="btn big" href="tel:192">Ligar 192</a></div>
+  <div class="panel"><h3 style="font-size:20px">Bebê: leve para avaliar</h3><ul class="tips"><li>Não consegue mamar.</li><li>Respira rápido ou com esforço.</li><li>Pele muito amarelada.</li><li>Sono demais ou choro que nada acalma.</li><li>Febre, ou umbigo vermelho, com secreção ou mau cheiro.</li></ul></div>
+  <div class="panel"><h3 style="font-size:20px">Está mamando bem?</h3><div class="n3"><div class="tn" style="--h:210"><b>8 a 12</b>mamadas por dia</div><div class="tn" style="--h:40"><b>6 ou +</b>fraldas de xixi, no 5º dia</div><div class="tn" style="--h:160"><b>4 ou +</b>de cocô, no 5º dia</div></div><p class="soft">O colostro vem primeiro e já alimenta. O leite costuma descer por volta do 3º ou 4º dia. Dor ao amamentar não é normal: peça ajuda com a pega.</p></div>
+  <div class="panel"><h3 style="font-size:20px">Para dormir</h3><p>De barriga para cima, no próprio berço, sem travesseiro, coberta solta ou brinquedo.</p></div>
+  <p class="small soft">A alta costuma ser a partir de 24 h, e a primeira consulta deve ser logo depois. Fontes: <a href="https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/s/saude-da-mulher/publicacoes/caderneta-brasileira-da-gestante.pdf">Caderneta da Gestante, 2026</a>, <a href="https://www.msdmanuals.com/pt-pt/profissional/pediatria/cuidados-com-os-rec%C3%A9m-nascidos-e-lactentes/aleitamento-materno">Manual MSD</a> e <a href="https://www.gov.br/hubrasil/pt-br/hospitais-universitarios/regiao-sudeste/hc-ufu/especiais/hcufu-cartilha-cuidados-com-bebe.pdf">HC-UFU</a>. Informação geral, a revisar por profissional.</p>`;
+  else el.innerHTML=`<div class="panel">${[['mom','Acompanhante','Uma pessoa de sua escolha, no trabalho de parto, no parto e no pós-parto, no SUS e na rede particular.','Leis 11.108/2005 e 14.737/2023','https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/l14737.htm'],['born','Doula','Presença garantida se você pedir, sem taxa da maternidade e além do acompanhante.','Lei 15.381/2026','https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15381.htm'],['dec','Saber e decidir','Explicação clara antes de cada procedimento e pedido de permissão. Em emergência, a equipe pode agir para proteger a vida.','Diretriz do Ministério da Saúde','https://www.gov.br/saude/pt-br/assuntos/pcdt/arquivos/2017/assistencia-ao-parto-normal-diretriz-nacional.pdf'],['bb','Ficar com o bebê','Desde o nascimento, quando vocês dois estão bem.','Caderneta da Gestante, 2026','https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/s/saude-da-mulher/publicacoes/caderneta-brasileira-da-gestante.pdf']].map(x=>`<div class="rw"><i class="tn" style="--h:${K[x[0]][1]}">${sv(K[x[0]][0])}</i><div><span>${x[1]}</span><p class="soft" style="font-size:13.5px">${x[2]} <a href="${x[4]}">${x[3]}</a></p></div></div>`).join('')}</div>
+  <div class="panel"><h3 style="font-size:20px">Se algo deu errado</h3><div class="tg t2 tt">${tlA('tel','136<br>Saúde e SUS','href="tel:136"')}${tlA('tel','180<br>Violência contra a mulher','href="tel:180"')}</div><ul class="tips"><li>Fale primeiro com a ouvidoria da maternidade.</li><li>Peça a cópia do prontuário.</li><li>Guarde nomes, horas e o que foi dito.</li><li>Plano de saúde: ANS, 0800 701 9656.</li><li>Para reparação, procure a Defensoria Pública ou um advogado.</li></ul></div>
+  <p class="small soft">O plano de parto não é um contrato. Você pode mudar de ideia a qualquer momento, e a equipe pode precisar adaptar. Conteúdo geral, a revisar por profissional de saúde e do direito.</p>`;
+  for(const d of el.querySelectorAll('details[data-g]'))d.ontoggle=()=>{if(d.open){ptO=+d.dataset.g;for(const o of el.querySelectorAll('details[data-g]'))if(o!==d)o.open=false}else if(ptO===+d.dataset.g)ptO=null};
+  if($('ppn'))$('ppn').oninput=e=>{S.info.ppn=e.target.value;save()}}
+function pick(k){const [i,v]=k.split('|'),p={...pp()};if(p[i]===v)delete p[i];else p[i]=v;S.info.pp=p;save();$('pt-h').innerHTML=ptHero();const g=PT.findIndex(g=>g[2].some(x=>x[0]===i));$('pg-'+g).textContent=`${PT[g][2].filter(x=>p[x[0]]).length} de ${PT[g][2].length}`;$('ch-'+i).outerHTML=chc(PALL.find(x=>x[0]===i));document.querySelector(`[data-pc="${k}"]`)?.focus();resumo()}
+function resumo(){const now=Date.now(),F=facts(now),g=k=>F.find(x=>x.k===k),v=(k,n)=>g(k)?.rows.find(r=>r[0]===n)?.[1]||'',b=born(),pl=place(now),ct=g('ct'),rt=rhythm(now),n3=ct&&ct.rows.length?[['Vêm a cada',rt.int&&ms(rt.int)],['Duram',rt.dur&&ms(rt.dur)],['Em 1 hora',v('ct','Na última hora')]].filter(x=>x[1]):[];
+  const rw=(k,t,x)=>x?`<div class="rw"><i class="tn" style="--h:${K[k][1]}">${sv(K[k][0])}</i><div><b>${t}</b><span>${x}</span></div></div>`:'',ln=a=>a.map(esc).join('<br>');
+  const T=b?'O bebê nasceu':pl==='hosp'?'No hospital':pl==='ida'?'A caminho':'Em casa',s=b?bornTxt(b):pl==='casa'?(ct&&ct.rows.length?`Marcando desde ${v('ct','Marcando desde')}`:'Nenhuma contração marcada'):`desde ${when(pl==='hosp'?arrT():moveT('go'))}`;
+  const sg=g('sg').rows,ge=g('ge')?.rows||[],du=g('du')?.rows||[],p=S.plan;
+  const rows=rw('cm','Dilatação e fase',ln([v('now','Dilatação'),v('now','Fase')].filter(Boolean)))+rw('way','Tipo de parto',esc(v('now','Tipo de parto')))+rw('rhythm','Ritmo e força',ln([[v('ct','Ritmo'),v('ct','Força da última')&&'última '+low(v('ct','Força da última'))+', às '+v('ct','Última às')].filter(Boolean).join(', ')].filter(Boolean)))+rw('al','Sinais de alerta',sg.length?ln(sg.map(r=>`${r[0]} (${r[1]})`)):'Nenhum marcado')+rw('dec','Duração das fases',ln(du.map(r=>r[0]+': '+r[1])))+rw('bb','Gestação',ln(ge.map(r=>r[0]==='Semanas'?r[1].replace(/^(\d+)/,'$1 semanas'):r[0]==='Idade'?r[1]:`${r[0]}: ${r[1]}`)))+rw('arr','Hospital',esc([p.place,p.trip&&'a '+p.trip+' min',p.note].filter(Boolean).join(', ')))+rw('dec','Plano de parto',PALL.some(i=>pp()[i[0]])?`${PALL.filter(i=>pp()[i[0]]).length} escolhas. Envie pela aba Parto`:'')+rw('start','Diário',g('di')?`${g('di').rows.length} registros vão junto`:'');
+  $('rs').innerHTML=(demo?'<p class="soft small">Exemplo com dados fictícios</p>':'')+`<div class="hero"><div><h3>${T}</h3><p>${s}</p></div>${n3.length?`<dl>${n3.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`:''}</div><div class="panel">${rows}</div>`;$('rs-call').innerHTML=phone()}
+const summary=()=>facts(Date.now()).map(factTxt).join('\n\n');
+async function copy(t,b){try{await navigator.clipboard.writeText(t);b.textContent='Copiado'}catch{b.textContent='Não foi possível copiar'}setTimeout(()=>b.textContent=b.id==='sum-copy'?'Copiar resumo':'Copiar tudo',2500)}
+$('sum-copy').onclick=e=>copy((demo?'EXEMPLO FICTÍCIO\n':'')+summary(),e.currentTarget);
+$('copy-h').onclick=e=>copy([demo?'EXEMPLO FICTÍCIO':'','Data;Início;Duração;Intensidade (1 a 5);Fala;Dor (1 a 10)',...[...S.list].sort((a,b)=>a.s-b.s).map(c=>[ymd(c.s),hm(c.s),c.d?ms(c.d):'',lvl(c)||'',c.talk!=null?TALK[c.talk]:'',c.pain||''].join(';'))].filter(Boolean).join('\n'),e.currentTarget);
+
+const b64=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t))),un64=t=>new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0)));
+$('bk-copy').onclick=()=>{if(demo){toast('Saia do exemplo primeiro');return}const t='COMPASSO1.'+b64(JSON.stringify(S));navigator.clipboard.writeText(t).then(()=>toast('Dados copiados'),()=>{$('bk-in').value=t;$('bk-in').select();toast('Selecione e copie o texto')})};
+$('bk-go').onclick=()=>{$('bk-err').hidden=true;try{if(demo)throw 0;const m=$('bk-in').value.replace(/\s/g,'').match(/COMPASSO1\.([A-Za-z0-9+/=]+)/),x=JSON.parse(un64(m[1]));if(!Array.isArray(x.list)||!x.plan||!x.info||!x.list.every(c=>Number.isFinite(c.s)))throw 0;const old=JSON.stringify(S);localStorage.setItem(KEY,JSON.stringify(x));S=read();save();$('bk-in').value='';plan();show('contar');toast('Dados trazidos','Desfazer',()=>{S=JSON.parse(old);save();plan();draw()})}catch{$('bk-err').textContent=demo?'Saia do exemplo primeiro.':'Não reconheci esse texto. Copie de novo no outro aparelho.';$('bk-err').hidden=false}};
+$('plan').addEventListener('submit',e=>e.preventDefault());
+$('plan').addEventListener('input',e=>{const f=e.target;if(f.id==='ok')S.plan.ok=f.checked;
+  else if(f.id==='bk-in')return;
+  else if(f.id.startsWith('i-')){if(f.type==='number'){if(!f.checkValidity())return;S.info[f.id.slice(2)]=f.value===''?undefined:+f.value}else S.info[f.id.slice(2)]=f.value}
+  else if(f.type==='number'&&f.id!=='trip'){const v=+f.value;if(!f.value||!f.checkValidity())return;S.plan[f.id]=v;S.plan.ok=false;$('ok').checked=false}
+  else S.plan[f.id]=f.value;save();planInfo();status()});
+$('plan').addEventListener('focusout',e=>{const f=e.target;if(f.id.startsWith('i-')){if(!f.checkValidity())f.value=S.info[f.id.slice(2)]??''}else if(f.type==='number'&&f.id!=='trip'&&(!f.value||!f.checkValidity()))f.value=S.plan[f.id]});
+
+function example(kind){if(!demo){real=S;demo=true}const n=Date.now();S=blank();
+  const [step,D]={g:[14.2,[38,44,41,43]],y:[7.3,[45,49,47,52,50,54,51]],r:[4.52,[52,58,49,61,55,63,57,60,54,66,59,62,58,64,61]],h:[3.6,[62,58,66,61,70,64,68,60,66,72,65,69]]}[kind],k=D.length;
+  S.list=D.map((d,i)=>({id:'d'+i,s:Math.round(n-2*MIN-(k-1-i)*step*MIN+(i<k-1?[0,11,-9,6,-13,8][i%6]*1e3:0)),d:d*1e3,lv:kind==='r'||kind==='h'?Math.min(4,2+(i>>2)):kind==='y'?(i>3?3:2):i>1?2:1}));
+  const due=new Date(n+6*864e5);S.plan={...S.plan,place:'Maternidade Exemplo',tel:'(11) 5555-0100',births:'0',trip:'25',due:ymd(+due),ok:true};const PP=Object.fromEntries(PALL.filter(i=>i[2]!=='e').map(i=>[i[0],{d:'s',r:'s',c:'c',n:'n'}[i[2]]]));
+  S.info={pp:PP,t0:n-9*HOUR,age:29,baby:'mexendo normalmente',w:3200,l:49,ex:[{id:'dx',t:n-5*HOUR,cm:2,go:'home',rm:4,rw:true,bpm:142,note:''}],log:kind!=='h'?[]:[['go',4.4],['arr',4],['cm',3.9,['4']],['bb',3.9,['Batimentos','Cabeça para baixo'],{Batimentos:'142'}],['dec',3.8,['Internar']],['way',3.8,['Normal']],['med',2.5,['Soro']],['cm',1.5,['6']]].map((e,i)=>({id:'dl'+i,t:n-e[1]*HOUR,k:e[0],v:e[2],x:e[3]})),per:[{id:'dp',t:n-7*HOUR,k:'strong'},{id:'dr',t:n-3*HOUR,k:'rhythm',ev:kind==='g'?20:10}]};
+  for(const b of $('kinds').children)b.setAttribute('aria-pressed',b.dataset.kind===kind);plan();show('contar')}
+$('demo-on').onclick=()=>example('r');
+$('kinds').onclick=e=>{const k=e.target.dataset.kind;if(k)example(k)};
+$('demo-off').onclick=()=>{demo=false;S=real;plan();show('contar')};
+// Claro ou escuro: segue o aparelho até a pessoa escolher
+const root=document.documentElement,mq=matchMedia('(prefers-color-scheme:dark)');
+const isDark=()=>(root.dataset.mode||root.dataset.theme||(mq.matches?'dark':'light'))==='dark';
+function modeIcon(){const d=isDark(),b=$('mode');b.title=d?'Mudar para o modo claro':'Mudar para o modo escuro';b.ariaLabel=b.title;b.innerHTML='<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(d?'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>':'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5"/>')+'</svg>'}
+$('mode').onclick=()=>{root.dataset.mode=isDark()?'light':'dark';try{localStorage.setItem('compasso-tema',root.dataset.mode)}catch{}modeIcon()};
+mq.addEventListener('change',modeIcon);new MutationObserver(modeIcon).observe(root,{attributeFilter:['data-theme']});modeIcon();
+addEventListener('storage',e=>{if(e.key===KEY&&!demo){S=read();draw()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){draw();if(S.run)awake(true)}});
+plan();show('contar');setInterval(tick,250);setInterval(()=>{status();nums()},10000);
+}
+</script>
+<script>
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+{let ev;const b=document.getElementById('inst');addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});b.onclick=async()=>{b.hidden=true;ev?.prompt()};addEventListener('appinstalled',()=>b.hidden=true)}
+navigator.storage?.persist?.();
+</script>
+</body>
+</html>
