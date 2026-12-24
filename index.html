@@ -333,7 +333,7 @@ body:has(#v-contar:not([hidden])) #toast{bottom:calc(162px + env(safe-area-inset
   <details class="ac"><summary><i class="tn" style="--h:270"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></i><span><b>Levar meus dados</b><small>Cópia para outro aparelho</small></span></summary><div class="acb"><p class="soft">Copie aqui e cole no outro aparelho. O texto tem tudo o que você registrou, então não mande para outras pessoas.</p><button type="button" class="btn main" id="bk-copy">Copiar meus dados</button><label class="f">Colar dados de outro aparelho<textarea id="bk-in" rows="3" autocomplete="off"></textarea></label><p id="bk-err" class="err" role="alert" hidden></p><button type="button" class="btn" id="bk-go">Trocar pelos dados colados</button></div></details>
   </form>
   <p class="small soft">Tudo fica salvo só neste aparelho. Este app mede o tempo e mostra o plano combinado. Ele não avalia a mãe nem o bebê e não substitui atendimento.</p>
-  <p class="small soft">Versão 29</p>
+  <p class="small soft">Versão 30</p>
 </section>
 </main>
 
@@ -815,7 +815,7 @@ $('long-no').onclick=()=>stop(null);
 $('missed').onclick=()=>openEdit();
 $('e-skip').onclick=()=>{$('edit').close();S.gap=true;commit();toast('O próximo intervalo não entra na média','Desfazer',()=>{S.gap=false;commit()})};
 
-function show(v){for(const s of document.querySelectorAll('section.v'))s.hidden=s.id!=='v-'+v;for(const b of document.querySelectorAll('nav button'))b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');v==='plano'?document.querySelector('.gear').setAttribute('aria-current','page'):document.querySelector('.gear').removeAttribute('aria-current');if(v==='parto')parto();scrollTo(0,0);draw()}
+function show(v){for(const s of document.querySelectorAll('section.v'))s.hidden=s.id!=='v-'+v;for(const b of document.querySelectorAll('nav button'))b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');v==='plano'?document.querySelector('.gear').setAttribute('aria-current','page'):document.querySelector('.gear').removeAttribute('aria-current');$('kinds').hidden=v!=='contar';if(v==='parto')parto();scrollTo(0,0);draw()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.pt){pt=d.pt;parto();return}if(d.pc){pick(d.pc);return}if('psug' in d){const old=pp();S.info.pp=Object.fromEntries(PALL.filter(i=>i[2]!=='e').map(i=>[i[0],{d:'s',r:'s',c:'c',n:'n'}[i[2]]]));save();parto();resumo();toast('Recomendações marcadas. Mude o que quiser','Desfazer',()=>{S.info.pp=old;save();parto();resumo()});return}if(b.id==='pt-copy'){navigator.clipboard.writeText(ptTxt()).then(()=>toast('Plano copiado'),()=>toast('Não foi possível copiar'));return}if(d.dv){dv=d.dv;if(!d.v){birth();return}}if(d.ph){fSel=+d.ph;fases();return}if(d.v)show(d.v);else if('tog' in d){aberto=!aberto;status()}
   else if('unack' in d){const e=logK('go').at(-1);S.info.log=S.info.log.filter(x=>x!==e);commit()}
