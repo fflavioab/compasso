@@ -1,5 +1,5 @@
 // Com internet: usa a versão nova. Sem internet ou com rede lenta: usa a que está guardada no aparelho
-const V='compasso-24',F=['./','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','fonts/figtree-latin.woff2','fonts/figtree-latin-ext.woff2'];
+const V='compasso-24',F=['./','manifest.webmanifest','icons/bebe-192.png','icons/bebe-512.png','fonts/figtree-latin.woff2','fonts/figtree-latin-ext.woff2'];
 addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))));skipWaiting()});
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('compasso-')&&n!==V).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
