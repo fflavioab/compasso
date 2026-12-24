@@ -153,7 +153,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .i3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.i3 div{display:grid;justify-items:center;gap:8px;font-weight:600;font-size:13px;line-height:1.2}.i3 span{width:100%;height:58px;border-radius:18px;display:grid;place-items:center}.i3 svg.i{width:26px;height:26px}
 /* ordem na tela Contar: atalhos logo acima do relógio */
 #v-contar>.count{order:1}#v-contar>#phone{order:2}#v-contar>#demo-on{order:4}#quick .tl{min-height:66px;font-size:12px;gap:5px;padding:8px 2px}#quick .tl svg.i{width:22px;height:22px}
-#quick .tl:only-child{grid-auto-flow:column;align-items:center;min-height:52px;font-size:14px;gap:8px}
+#quick .tl:only-child{grid-auto-flow:column;align-items:center;justify-content:center;min-height:52px;font-size:14px;gap:8px}
 /* diário */
 .sw{display:grid;grid-template-columns:1fr 1fr;background:light-dark(#e6edf4,#1f272f);border-radius:14px;padding:4px}.sw button{border:0;background:none;min-height:44px;border-radius:11px;font-weight:600;color:var(--soft)}.sw [aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #0001}
 .evo{padding:18px 16px 14px;gap:14px}.evo .hh{display:flex;justify-content:space-between;align-items:end;gap:12px}.evo .hh h3{font-size:25px;letter-spacing:-.02em;line-height:1.1}.evo .hh p{color:var(--soft)}.evo .hh>b{font-size:46px;line-height:.9;letter-spacing:-.04em;color:var(--pri);font-weight:600;white-space:nowrap}.evo .hh>b small{font-size:17px;letter-spacing:0;margin-left:3px}
@@ -333,7 +333,7 @@ body:has(#v-contar:not([hidden])) #toast{bottom:calc(162px + env(safe-area-inset
   <details class="ac"><summary><i class="tn" style="--h:270"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></i><span><b>Levar meus dados</b><small>Cópia para outro aparelho</small></span></summary><div class="acb"><p class="soft">Copie aqui e cole no outro aparelho. O texto tem tudo o que você registrou, então não mande para outras pessoas.</p><button type="button" class="btn main" id="bk-copy">Copiar meus dados</button><label class="f">Colar dados de outro aparelho<textarea id="bk-in" rows="3" autocomplete="off"></textarea></label><p id="bk-err" class="err" role="alert" hidden></p><button type="button" class="btn" id="bk-go">Trocar pelos dados colados</button></div></details>
   </form>
   <p class="small soft">Tudo fica salvo só neste aparelho. Este app mede o tempo e mostra o plano combinado. Ele não avalia a mãe nem o bebê e não substitui atendimento.</p>
-  <p class="small soft">Versão 30</p>
+  <p class="small soft">Versão 31</p>
 </section>
 </main>
 
@@ -577,10 +577,11 @@ const waMsg=hist=>{const now=Date.now(),p=place(now),b=born(),pl=(S.plan.place||
     return[hm(c.s),c.d?tx(c.d):'sem fim',prev&&!c.gap?tx(c.s-prev.s):'-',lvl(c)?low(LV[lvl(c)-1][0]):'-'].join(' | ')})].join('\n'));
   return o.join('\n\n')};
 let withHist=true;
-const waHref=(t,hist)=>`https://wa.me/${waNum(t)}?text=${encodeURIComponent(waMsg(hist))}`;
+// No exemplo o número é inventado: abre o WhatsApp sem destinatário e não liga
+const waHref=(t,hist)=>`https://wa.me/${demo?'':waNum(t)}?text=${encodeURIComponent(waMsg(hist))}`;
 const waBox=(t,txt,cls)=>`<div class="ctt"><a class="btn ${cls}" target="_blank" rel="noopener" data-t="${esc(t)}" href="${waHref(t,withHist)}">${txt}</a><label class="ck"><input type="checkbox" data-hist${withHist?' checked':''}><span>Enviar o histórico junto</span></label></div>`;
 const callB=()=>{const t=(S.plan.tel||S.plan.tel2||'').trim();return t?`<a class="btn" target="_blank" rel="noopener" data-call="${esc(t)}" href="tel:${esc(t.replace(/[^\d+]/g,''))}">Ligar ${esc(t)}</a>`:''};
-document.addEventListener('click',e=>{const a=e.target.closest('a[data-call]');if(!a)return;navigator.clipboard?.writeText(a.dataset.call).then(()=>toast('Número copiado. Se a ligação não abrir, cole no telefone.'),()=>{})});
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-call]');if(!a)return;if(demo){e.preventDefault();toast('No exemplo, o número é inventado');return}navigator.clipboard?.writeText(a.dataset.call).then(()=>toast('Número copiado. Se a ligação não abrir, cole no telefone.'),()=>{})});
 const tlA=(k,n,at)=>`<a class="tl" ${at}>${sv(K[k][0])}<span>${n}</span></a>`;
 const reach=(s)=>{const a=(S.plan.tel||'').trim(),b=(S.plan.tel2||'').trim(),c=a||b,o=[];if(a)o.push(tlA('wa','WhatsApp',`target="_blank" rel="noopener" href="${waHref(a,true)}"`));if(b)o.push(tlA('wa','Acompanhante',`target="_blank" rel="noopener" href="${waHref(b,false)}"`));if(c)o.push(tlA('tel','Ligar',`target="_blank" rel="noopener" data-call="${esc(c)}" href="tel:${esc(c.replace(/[^\d+]/g,''))}"`));if(s)o.push(tlA('al','192','href="tel:192"'));return o.length?`<div class="tg" style="grid-template-columns:repeat(${o.length},1fr)">${o.join('')}</div>`:''};
 const phone=(call=true)=>{const a=(S.plan.tel||'').trim(),b=(S.plan.tel2||'').trim();
@@ -616,7 +617,7 @@ function status(){
     if(novo.length||urN.length){lv=5;ic=2;z=n5?'x':'r';h=`<h3>Chame a equipe agora</h3>${novo.length?`<p>Sinal marcado: ${names(novo)}.</p>`:''}${urN.length?`<ul>${urN.map(u=>`<li>${u.x}</li>`).join('')}</ul>`:''}<div class="row"><button class="btn main" data-seen>Já avisei a equipe</button></div>`}
     else if(nb)h=`<h3>O bebê nasceu</h3>${bnf}${topics}<p class="soft">Algo mudou com você ou com o bebê? Chame a equipe.</p><button class="btn" data-hk="alta" data-hid="">Tivemos alta</button>`;
     else h=now-arrT()>24*HOUR?`<h3>Ainda está no hospital?</h3><p class="soft">Desde ${when(arrT())}. Os avisos de ir estão desligados.</p>${topics}<button class="btn" data-out>Saí do hospital</button>`
-      :`<h3>O que a equipe disse?</h3>${topics}<div class="row" style="justify-content:space-between;align-items:center"><span class="soft">No hospital desde ${hm(arrT())}</span><button class="btn link" data-out>Saí do hospital</button></div>`}
+      :`<h3>O que a equipe disse?</h3>${topics}<div class="row" style="justify-content:space-between;align-items:center"><span class="soft">No hospital desde ${hm(arrT())}</span><button class="btn link" style="flex:none" data-out>Saí do hospital</button></div>`}
   else if(pl==='ida'&&!novo.length){ida=true;const t=moveT('go');h=`<h3>A caminho do hospital desde ${hm(t)}</h3>${note}<button class="btn main big" data-ev="arr">Cheguei</button>${reach(1)}<button class="btn link" data-unack>Marquei sem querer</button>`}
   else if(n5){lv=5;ic=2;z='x';h=`<h3>Ligue 192 agora</h3><p>Sinal marcado: ${names(novo.filter(s=>s[1]===5))}.</p>${S.signs.push&&!nb?'<p>Deixe o corpo conduzir. Não prenda e não force.</p>':''}${S.signs.cord&&!nb?'<p>Não empurre o cordão. Joelhos e peito no chão, quadril alto, até o socorro orientar.</p>':''}<div class="row">${s192}${pl==='ida'?'<button class="btn" data-seen>Já liguei</button>':'<button class="btn" data-ev="go">Estou indo para o hospital</button>'}</div>`}
   else if(pl==='ida'){lv=4;ic=4;z='r';h=`<h3>Siga direto para o hospital</h3><p>Sinal marcado: ${names(novo)}. Conte à equipe ao chegar. Se piorar, ligue 192.</p><div class="row">${s192}<button class="btn" data-seen>Entendi</button></div>`}
@@ -719,7 +720,7 @@ let fOpen=false,fSel=null,dv='a';
 function curve(){const X=cms();if(X.length<2)return'';const W=320,H=132,b=22,t0=X[0].t,t1=Math.max(X.at(-1).t,t0+MIN),x=t=>14+(t-t0)/(t1-t0)*(W-40),y=c=>H-b-c/10*(H-b-24);
   let p=`M${x(X[0].t)} ${y(X[0].cm)}`;for(let i=1;i<X.length;i++){const a=x(X[i-1].t),c=x(X[i].t),m=(a+c)/2;p+=`C${m} ${y(X[i-1].cm)} ${m} ${y(X[i].cm)} ${c} ${y(X[i].cm)}`}
   let lx=-99;const pts=X.map((e,i)=>{const a=x(e.t),show=a-lx>34||i===X.length-1&&a-lx>20;if(show)lx=a;return`<circle cx="${a}" cy="${y(e.cm)}" r="${i===X.length-1?6:4}" fill="${i===X.length-1?'var(--pri)':'var(--card)'}" stroke="var(--pri)" stroke-width="2.5"/>${show?`<text x="${a}" y="${y(e.cm)-12}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${e.cm}</text><text x="${a}" y="${H-3}" text-anchor="middle">${hm(e.t)}</text>`:''}`}).join('');
-  return`<svg class="g" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dilatação: ${X.map(e=>e.cm+' cm às '+hm(e.t)).join(', ')}"><path d="${p}L${x(X.at(-1).t)} ${H-b}L${x(X[0].t)} ${H-b}Z" fill="var(--fill)" opacity=".16"/><path d="M4 ${H-b}H${W-4}" stroke="var(--line)"/><path d="M4 ${y(10)}H${W-40}" stroke="var(--field)" stroke-dasharray="2 5" opacity=".7"/><text x="${W-4}" y="${y(10)+4}" text-anchor="end">10 cm</text><path d="${p}" fill="none" stroke="var(--pri)" stroke-width="3" stroke-linecap="round"/>${pts}</svg>`}
+  return`<svg class="g" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dilatação: ${X.map(e=>e.cm+' cm às '+hm(e.t)).join(', ')}"><path d="${p}L${x(X.at(-1).t)} ${H-b}L${x(X[0].t)} ${H-b}Z" fill="var(--fill)" opacity=".16"/><path d="M4 ${H-b}H${W-4}" stroke="var(--line)"/><path d="${X.at(-1).cm>7&&X[0].cm<8?`M44 ${y(10)}H${W-4}`:`M4 ${y(10)}H${W-40}`}" stroke="var(--field)" stroke-dasharray="2 5" opacity=".7"/>${X.at(-1).cm>7&&X[0].cm<8?`<text x="4" y="${y(10)+4}">10 cm</text>`:`<text x="${W-4}" y="${y(10)+4}" text-anchor="end">10 cm</text>`}<path d="${p}" fill="none" stroke="var(--pri)" stroke-width="3" stroke-linecap="round"/>${pts}</svg>`}
 function fases(){const now=Date.now(),f=phases(now),x=lastX(),b=born(),i=f.cur,el=$('fases');
   const has=i!=null||story().length>0;el.hidden=!has;if(!has)return;
   const cls=k=>f.steps[k].b?'ok':k===i?'at':typeof i==='number'&&k<i?'ok':'';
@@ -745,7 +746,7 @@ function story(){const f=S.info,o=[];if(f.t0)o.push({t:f.t0,k:'start',h:HAP.star
   if(f.water||S.signs.water)o.push({t:f.water||S.signs.water,k:'water',h:HAP.water[0],s:''});
   return o.sort((a,b)=>a.t-b.t)}
 const dayOf=t=>{const y=new Date();y.setDate(y.getDate()-1);return ymd(t)===ymd(Date.now())?'Hoje':ymd(t)===ymd(+y)?'Ontem':new Date(t).toLocaleDateString('pt-BR',{day:'numeric',month:'long'})};
-function birth(){const l=story().reverse();fases();$('dv-a').hidden=dv!=='a';$('dv-b').hidden=dv!=='b';for(const b of document.querySelectorAll('.sw button'))b.setAttribute('aria-pressed',b.dataset.dv===dv);
+function birth(){const l=story().reverse();fases();$('dv-a').hidden=dv!=='a';$('dv-b').hidden=dv!=='b';for(const b of document.querySelectorAll('.sw [data-dv]'))b.setAttribute('aria-pressed',b.dataset.dv===dv);
   let d='',o='';for(const e of l){const n=dayOf(e.t);if(n!==d){d=n;o+=`<li class="d">${n}</li>`}const c=e.k==='cm'?(e.h.match(/^\d+/)||[''])[0]:'';
     o+=`<li${e.k==='born'?' class="key"':''}><button data-hk="${e.k}" data-hid="${esc(e.id||'')}"><i class="tn" style="--h:${K[e.k][1]}">${c||sv(K[e.k][0])}</i><span><strong>${e.h}</strong>${e.s?`<em>${esc(e.s)}</em>`:''}</span><time>${hm(e.t)}</time></button></li>`}
   $('story').innerHTML=o||'<li class="soft" style="text-align:center;padding:8px 20px">Quando começou, o que a equipe disse, como nasceu: tudo fica guardado aqui com a hora.</li>'}
@@ -856,7 +857,7 @@ let pt='a',ptO=null;
 const pp=()=>S.info.pp||{};
 const ptTxt=()=>{const v=pp(),L=k=>PALL.filter(i=>v[i[0]]===k).map(i=>'- '+i[1]),o=['PLANO DE PARTO','Cada parto é imprevisível e confiamos na equipe. Se algo precisar mudar, pedimos explicação e participação na decisão. Em emergência, a prioridade é a segurança da mãe e do bebê.'];
   for(const [k,t] of [['s','Quero:'],['c','Conversar comigo antes:'],['n','Não quero:']])if(L(k).length)o.push(t+'\n'+L(k).join('\n'));if(S.info.ppn)o.push('Observações: '+S.info.ppn);return(demo?'TESTE, dados de exemplo.\n\n':'')+o.join('\n\n')};
-const ptWa=()=>{const a=(S.plan.tel||'').trim();return`https://wa.me/${a?waNum(a):''}?text=${encodeURIComponent(ptTxt())}`};
+const ptWa=()=>{const a=(S.plan.tel||'').trim();return`https://wa.me/${a&&!demo?waNum(a):''}?text=${encodeURIComponent(ptTxt())}`};
 function ptHero(){const n=PALL.filter(i=>pp()[i[0]]).length,T=PALL.length;return`<div><h3>${n?n===T?'Plano completo':`${n} de ${T} escolhas`:'Seu plano de parto'}</h3><p>${n?'Mostre à equipe na chegada':'Escolha o que quer, o que não quer e o que prefere conversar'}</p></div><div class="pg"><i style="width:${n/T*100}%"></i></div><div class="row">${n?`<a class="btn" target="_blank" rel="noopener" href="${ptWa()}">Enviar</a><button class="btn gh" id="pt-copy">Copiar</button>`:'<button class="btn" data-psug>Começar pelas recomendações</button>'}</div>`}
 const chc=i=>{const v=pp()[i[0]],g=PTG[i[2]];return`<div class="chc" id="ch-${i[0]}"><div class="ct"><h4>${i[1]}</h4><span class="tag tn" style="--h:${g[1]}">${g[0]}</span></div><p>${i[3]}</p><div class="c3" role="group" aria-label="${i[1]}">${Object.entries(PA).map(([k,a])=>`<button data-pc="${i[0]}|${k}" style="--h:${a[1]}" aria-pressed="${v===k}">${a[0]}</button>`).join('')}</div>${v==='n'&&i[4]?`<p class="warnp">${i[4]}</p>`:''}</div>`};
 function parto(){const el=$('pt');for(const b of document.querySelectorAll('.s3 button'))b.setAttribute('aria-pressed',b.dataset.pt===pt);
@@ -881,7 +882,7 @@ function resumo(){const now=Date.now(),F=facts(now),g=k=>F.find(x=>x.k===k),v=(k
   const T=b?'O bebê nasceu':pl==='hosp'?'No hospital':pl==='ida'?'A caminho':'Em casa',s=b?bornTxt(b):pl==='casa'?(ct&&ct.rows.length?`Marcando desde ${v('ct','Marcando desde')}`:'Nenhuma contração marcada'):`desde ${when(pl==='hosp'?arrT():moveT('go'))}`;
   const sg=g('sg').rows,ge=g('ge')?.rows||[],du=g('du')?.rows||[],p=S.plan;
   const rows=rw('cm','Dilatação e fase',ln([v('now','Dilatação'),v('now','Fase')].filter(Boolean)))+rw('way','Tipo de parto',esc(v('now','Tipo de parto')))+rw('rhythm','Ritmo e força',ln([[v('ct','Ritmo'),v('ct','Força da última')&&'última '+low(v('ct','Força da última'))+', às '+v('ct','Última às')].filter(Boolean).join(', ')].filter(Boolean)))+rw('al','Sinais de alerta',sg.length?ln(sg.map(r=>`${r[0]} (${r[1]})`)):'Nenhum marcado')+rw('dec','Duração das fases',ln(du.map(r=>r[0]+': '+r[1])))+rw('bb','Gestação',ln(ge.map(r=>r[0]==='Semanas'?r[1].replace(/^(\d+)/,'$1 semanas'):r[0]==='Idade'?r[1]:`${r[0]}: ${r[1]}`)))+rw('arr','Hospital',esc([p.place,p.trip&&'a '+p.trip+' min',p.note].filter(Boolean).join(', ')))+rw('dec','Plano de parto',PALL.some(i=>pp()[i[0]])?`${PALL.filter(i=>pp()[i[0]]).length} escolhas. Envie pela aba Parto`:'')+rw('start','Diário',g('di')?`${g('di').rows.length} registros vão junto`:'');
-  $('rs').innerHTML=(demo?'<p class="soft small">Exemplo com dados fictícios</p>':'')+`<div class="hero"><div><h3>${T}</h3><p>${s}</p></div>${n3.length?`<dl>${n3.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`:''}</div><div class="panel">${rows}</div>`;$('rs-call').innerHTML=phone()}
+  $('rs').innerHTML=`<div class="hero"><div><h3>${T}</h3><p>${s}</p></div>${n3.length?`<dl>${n3.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`:''}</div><div class="panel">${rows}</div>`;$('rs-call').innerHTML=phone()}
 const summary=()=>facts(Date.now()).map(factTxt).join('\n\n');
 async function copy(t,b){try{await navigator.clipboard.writeText(t);b.textContent='Copiado'}catch{b.textContent='Não foi possível copiar'}setTimeout(()=>b.textContent=b.id==='sum-copy'?'Copiar resumo':'Copiar tudo',2500)}
 $('sum-copy').onclick=e=>copy((demo?'EXEMPLO FICTÍCIO\n':'')+summary(),e.currentTarget);
@@ -898,7 +899,11 @@ $('plan').addEventListener('input',e=>{const f=e.target;if(f.id==='ok')S.plan.ok
   else S.plan[f.id]=f.value;save();planInfo();status()});
 $('plan').addEventListener('focusout',e=>{const f=e.target;if(f.id.startsWith('i-')){if(!f.checkValidity())f.value=S.info[f.id.slice(2)]??''}else if(f.type==='number'&&f.id!=='trip'&&(!f.value||!f.checkValidity()))f.value=S.plan[f.id]});
 
-function example(kind){if(!demo){real=S;demo=true}const n=Date.now();S=blank();
+// Entrar, trocar de cor ou sair começa sempre com a tela limpa: nada aberto, nenhum Desfazer de um lado valendo no outro
+let histReal=true;
+function limpa(){clearTimeout(tt);$('toast').hidden=true;$('toast').children[1].onclick=null;for(const d of document.querySelectorAll('dialog[open]'))d.close();for(const d of document.querySelectorAll('#v-plano details[open],#v-sinais details[open]'))d.open=false;
+  if(S.run)awake(false);aberto=longOff=fOpen=false;minIda=0;fSel=ptO=ed=eP=null;H={};dv=pt='a';$('bk-err').hidden=true;$('bk-in').value=''}
+function example(kind){limpa();if(!demo){real=S;demo=true;histReal=withHist}withHist=true;const n=Date.now();S=blank();
   const [step,D]={g:[14.2,[38,44,41,43]],y:[7.3,[45,49,47,52,50,54,51]],r:[4.52,[52,58,49,61,55,63,57,60,54,66,59,62,58,64,61]],h:[3.6,[62,58,66,61,70,64,68,60,66,72,65,69]]}[kind],k=D.length;
   S.list=D.map((d,i)=>({id:'d'+i,s:Math.round(n-2*MIN-(k-1-i)*step*MIN+(i<k-1?[0,11,-9,6,-13,8][i%6]*1e3:0)),d:d*1e3,lv:kind==='r'||kind==='h'?Math.min(4,2+(i>>2)):kind==='y'?(i>3?3:2):i>1?2:1}));
   const due=new Date(n+6*864e5);S.plan={...S.plan,place:'Maternidade Exemplo',tel:'(11) 5555-0100',births:'0',trip:'25',due:ymd(+due),ok:true};const PP=Object.fromEntries(PALL.filter(i=>i[2]!=='e').map(i=>[i[0],{d:'s',r:'s',c:'c',n:'n'}[i[2]]]));
@@ -906,7 +911,7 @@ function example(kind){if(!demo){real=S;demo=true}const n=Date.now();S=blank();
   for(const b of $('kinds').children)b.setAttribute('aria-pressed',b.dataset.kind===kind);plan();show('contar')}
 $('demo-on').onclick=()=>example('r');
 $('kinds').onclick=e=>{const k=e.target.dataset.kind;if(k)example(k)};
-$('demo-off').onclick=()=>{demo=false;S=real;plan();show('contar')};
+$('demo-off').onclick=()=>{limpa();demo=false;withHist=histReal;S=saveOk?read():real;if(S.run)awake(true);plan();show('contar')};
 // Claro ou escuro: segue o aparelho até a pessoa escolher
 const root=document.documentElement;
 const isDark=()=>(root.dataset.mode||root.dataset.theme)==='dark';
