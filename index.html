@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Compasso</title>
 <meta name="description" content="Contador de contrações com diário do parto, sinais de alerta e plano de parto. Funciona sem internet e guarda tudo só no aparelho.">
-<meta name="theme-color" content="#f5f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f1317" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f8fb">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-180.png">
 <link rel="preload" href="fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{const m=localStorage.getItem("compasso-tema");if(m)document.documentElement.dataset.mode=m}catch{}</script>
 <style>
 @font-face{font-family:Figtree;src:url(fonts/figtree-latin-ext.woff2) format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
 @font-face{font-family:Figtree;src:url(fonts/figtree-latin.woff2) format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}
-:root{color-scheme:light dark;--card:light-dark(#fff,var(--dcard));--onfill:light-dark(#fff,#1c1214);--onpri:light-dark(#fff,#1c1214);
+:root{color-scheme:light;--card:light-dark(#fff,var(--dcard));--onfill:light-dark(#fff,#1c1214);--onpri:light-dark(#fff,#1c1214);
 --warn:light-dark(#ffe4a8,#efc56b);--warnink:#2b1e00;--bad:light-dark(#b3170d,#ff7a68);--onbad:light-dark(#fff,#2b0500);--sh:0 1px 2px light-dark(#40202414,#0000),0 6px 20px light-dark(#4020240d,#0000)}
 /* azul; o rosa aparece só durante a contração. fill = áreas grandes, pri = textos e botões pequenos */
 :root{--dcard:#191e24;--bg:light-dark(#f5f8fb,#0f1317);--line:light-dark(#dfe7ee,#2c353e);--field:light-dark(#8193a4,#6f8090);--ink:light-dark(#232b33,#edf2f7);--soft:light-dark(#566574,#a9b7c4);--fill:light-dark(#5d8cb8,#9cc3e6);--pri:light-dark(#2f6391,#a9cdec);--wash:light-dark(#e7f0f8,#213040);--tick:light-dark(#c8d7e4,#3a4855)}
@@ -331,7 +331,7 @@ body:has(#v-contar:not([hidden])) #toast{bottom:calc(162px + env(safe-area-inset
   <details class="ac"><summary><i class="tn" style="--h:270"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></i><span><b>Levar meus dados</b><small>Cópia para outro aparelho</small></span></summary><div class="acb"><p class="soft">Copie aqui e cole no outro aparelho. O texto tem tudo o que você registrou, então não mande para outras pessoas.</p><button type="button" class="btn main" id="bk-copy">Copiar meus dados</button><label class="f">Colar dados de outro aparelho<textarea id="bk-in" rows="3" autocomplete="off"></textarea></label><p id="bk-err" class="err" role="alert" hidden></p><button type="button" class="btn" id="bk-go">Trocar pelos dados colados</button></div></details>
   </form>
   <p class="small soft">Tudo fica salvo só neste aparelho. Este app mede o tempo e mostra o plano combinado. Ele não avalia a mãe nem o bebê e não substitui atendimento.</p>
-  <p class="small soft">Versão 23</p>
+  <p class="small soft">Versão 24</p>
 </section>
 </main>
 
@@ -906,11 +906,11 @@ $('demo-on').onclick=()=>example('r');
 $('kinds').onclick=e=>{const k=e.target.dataset.kind;if(k)example(k)};
 $('demo-off').onclick=()=>{demo=false;S=real;plan();show('contar')};
 // Claro ou escuro: segue o aparelho até a pessoa escolher
-const root=document.documentElement,mq=matchMedia('(prefers-color-scheme:dark)');
-const isDark=()=>(root.dataset.mode||root.dataset.theme||(mq.matches?'dark':'light'))==='dark';
-function modeIcon(){const d=isDark(),b=$('mode');b.title=d?'Mudar para o modo claro':'Mudar para o modo escuro';b.ariaLabel=b.title;b.innerHTML='<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(d?'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>':'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5"/>')+'</svg>'}
+const root=document.documentElement;
+const isDark=()=>(root.dataset.mode||root.dataset.theme)==='dark';
+function modeIcon(){const d=isDark(),b=$('mode');document.querySelector('meta[name=theme-color]').content=d?'#0f1317':'#f5f8fb';b.title=d?'Mudar para o modo claro':'Mudar para o modo escuro';b.ariaLabel=b.title;b.innerHTML='<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(d?'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>':'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5"/>')+'</svg>'}
 $('mode').onclick=()=>{root.dataset.mode=isDark()?'light':'dark';try{localStorage.setItem('compasso-tema',root.dataset.mode)}catch{}modeIcon()};
-mq.addEventListener('change',modeIcon);new MutationObserver(modeIcon).observe(root,{attributeFilter:['data-theme']});modeIcon();
+new MutationObserver(modeIcon).observe(root,{attributeFilter:['data-theme']});modeIcon();
 addEventListener('storage',e=>{if(e.key===KEY&&!demo){S=read();draw()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){draw();if(S.run)awake(true)}});
 plan();show('contar');setInterval(tick,250);setInterval(()=>{status();nums()},10000);
